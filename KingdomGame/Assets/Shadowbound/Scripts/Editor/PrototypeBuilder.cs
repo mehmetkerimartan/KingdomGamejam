@@ -26,21 +26,15 @@ namespace Shadowbound.EditorTools
             var camera = new GameObject("Kamera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             camera.tag = "MainCamera";
             camera.orthographic = true;
-            camera.orthographicSize = 5.5f;
+            camera.orthographicSize = 6f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.transform.rotation = Quaternion.Euler(ViewUtil.CameraPitch, ViewUtil.CameraYaw, 0);
-            camera.transform.position = Vector3.up * .75f - camera.transform.forward * 20f;
+            camera.transform.position = Vector3.up * 1f - camera.transform.forward * 25f;
             UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();
             cameraData.renderPostProcessing = true;
             cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
 
-            var sun = new GameObject("Işık", typeof(Light)).GetComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 1.25f;
-            sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(50, 100, 0);
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.34f, .31f, .42f);
 
             var volume = new GameObject("Görüntü efektleri", typeof(Volume)).GetComponent<Volume>();
             volume.sharedProfile = LoadOrCreateProfile();
@@ -48,11 +42,8 @@ namespace Shadowbound.EditorTools
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             var game = new GameObject("Oyun");
-            GameObject board = PrefabInstance("Board", game.transform, go => Assign(go.AddComponent<BoardView>(),
-                ("surface", LoadOrCreateMaterial("Surface", "Universal Render Pipeline/Lit")),
-                ("glow", LoadOrCreateMaterial("Glow", "Universal Render Pipeline/Unlit")),
-                ("line", LoadOrCreateMaterial("BondLine", "Universal Render Pipeline/2D/Sprite-Unlit-Default"))));
-            Assign(board.GetComponent<BoardView>(), ("sun", sun));
+            GameObject board = PrefabInstance("Board", game.transform, go =>
+                Assign(go.AddComponent<BoardView>(), ("line", LoadOrCreateMaterial("BondLine", "Universal Render Pipeline/2D/Sprite-Unlit-Default"))));
             GameObject hud = PrefabInstance("Hud", game.transform, go =>
                 Assign(go.AddComponent<HudView>(), ("font", Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"))));
             GameObject audio = PrefabInstance("Audio", game.transform, go =>
@@ -98,7 +89,6 @@ namespace Shadowbound.EditorTools
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
             material = new Material(Shader.Find(shader));
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .12f);
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

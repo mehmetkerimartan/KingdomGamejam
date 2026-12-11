@@ -44,9 +44,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1aba57aae93ccbc40b499355835902e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Shadowbound.Game::Shadowbound.BoardView
-  surface: {fileID: 2100000, guid: fb713076a66654744b57fe1113a0ab44, type: 2}
-  glow: {fileID: 2100000, guid: 9b0010d9ef7d4ae4b8941d4087a4384b, type: 2}
   line: {fileID: 2100000, guid: 14703396ea2d1454fb531c3222e04eea, type: 2}
-  sun: {fileID: 0}
-  dungeonRooms: []
-  gothicRooms: []
+  dungeonRooms:
+  - {fileID: 5200371975241274898, guid: 318215dfec835da42868167840a5fdb6, type: 3}
+  - {fileID: 3834352173399057512, guid: 3377720dbcc609c4b8575c2d5ad884ba, type: 3}
+  - {fileID: 7817452232638062831, guid: a9c91a6304069a6489d8328dc43a7037, type: 3}
+  - {fileID: 6851791575630897318, guid: cadcb6f6476690d419b8b43622e29e9c, type: 3}
+  gothicRooms:
+  - {fileID: 8685458420256062346, guid: f7ff1a0d02f2253459f772a6cbb1b00f, type: 3}
+  - {fileID: 8529221358527798730, guid: 671d4a8a7bc1bf7408b0c4a4b49a7f4e, type: 3}
+  - {fileID: 3723822810966357350, guid: 9d4c7185bd5625c4b8f2c233bfab5fa5, type: 3}

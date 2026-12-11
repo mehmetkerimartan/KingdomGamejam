@@ -45,7 +45,8 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
-| Geçici görsel ve ses | Claude Code | Prototipteki karakterler, ses efektleri ve tahta çevresi kodla üretildi; takımın çizimleri ve hazır assetlerle değiştiriliyor |
+| Oda yerleşimi ve ışık | Claude Code | Hazır paketin parçaları takımın verdiği referansa göre yerleştirildi |
+| Geçici görsel ve ses | Claude Code | Prototipteki karakterler ve ses efektleri kodla üretildi; takımın çizimleri ve hazır seslerle değiştiriliyor |
 
 ## Harici kaynaklar
 
@@ -53,6 +54,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
+| FANTASTIC Dungeon Pack (odaların bütün modelleri, dokuları ve ateş efektleri) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
 
 ### Arayüz
 
