@@ -17,7 +17,7 @@ MonoBehaviour:
   cutDamage: 2
   recallCooldown: 3
   bloodBondHeal: 4
-  healBetweenRooms: 5
+  healBetweenRooms: 4
   firstCardXp: 3
   extraXpPerCard: 1
   units:
@@ -25,7 +25,7 @@ MonoBehaviour:
     displayName: "\u015E\xF6valye"
     description: "Kendi oynar: biti\u015Fikteki d\xFC\u015Fmana vurur, yoksa en yak\u0131na
       y\xFCr\xFCr."
-    hp: 12
+    hp: 14
     damage: 1
     range: 1
     steps: 1
@@ -74,7 +74,7 @@ MonoBehaviour:
   - kind: 6
     displayName: "Sopal\u0131 ogre"
     description: "Yava\u015Ft\u0131r. \xD6n\xFCndeki 3 kareye 2 hasar vurur."
-    hp: 6
+    hp: 5
     damage: 2
     range: 1
     steps: 1
@@ -82,9 +82,9 @@ MonoBehaviour:
   - kind: 7
     displayName: At
     description: "L \xE7izerek z\u0131plar, indi\u011Fi yere ve d\xF6rt kom\u015Fusuna
-      2 hasar verir. Sonra bir tur dinlenir."
-    hp: 12
-    damage: 2
+      3 hasar verir. Sonra bir tur dinlenir."
+    hp: 14
+    damage: 3
     range: 0
     steps: 0
     xp: 5
@@ -92,31 +92,31 @@ MonoBehaviour:
     displayName: Vezir
     description: "Bir tur d\xFCz, bir tur \xE7apraz b\xFCt\xFCn \xE7izgilere vurur.
       \xDC\xE7\xFCnc\xFC turda iskelet \xE7a\u011F\u0131r\u0131r."
-    hp: 16
-    damage: 2
+    hp: 18
+    damage: 1
     range: 8
     steps: 0
     xp: 5
   rooms:
-  - title: "Zindan giri\u015fi"
+  - title: "Zindan giri\u015Fi"
     zone: 1
     enemies: 020000000200000002000000
-  - title: "H\u00fccreler"
+  - title: "H\xFCcreler"
     zone: 1
     enemies: 02000000020000000200000004000000
-  - title: "Ogre'nin ini"
+  - title: Ogre'nin ini
     zone: 1
     enemies: 020000000200000006000000
-  - title: "Mini boss: At"
+  - title: 'Mini boss: At'
     zone: 1
     enemies: 070000000200000002000000
   - title: "Mezarl\u0131k kap\u0131s\u0131"
     zone: 0
     enemies: 01000000010000000100000003000000
-  - title: "Katedral koridoru"
+  - title: Katedral koridoru
     zone: 0
     enemies: 01000000010000000300000005000000
-  - title: "Son boss: Vezir"
+  - title: 'Son boss: Vezir'
     zone: 0
     enemies: 080000000100000001000000
   cards:
