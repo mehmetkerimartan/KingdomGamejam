@@ -63,3 +63,6 @@ desktop.ini
 
 # Local Claude settings
 .claude/settings.local.json
+
+# Unity 6 solution dosyasi
+*.slnx

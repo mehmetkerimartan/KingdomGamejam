@@ -1,0 +1,1 @@
+{ "name": "Shadowbound.Game", "rootNamespace": "Shadowbound", "references": ["Shadowbound.Core", "Unity.InputSystem", "UnityEngine.UI"] }

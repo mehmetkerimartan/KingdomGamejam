@@ -1,0 +1,67 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace Shadowbound
+{
+    /// <summary>Görüntü tarafının ortak yardımcıları: kare-dünya dönüşümü, basit hareketler, renkler.</summary>
+    public static class ViewUtil
+    {
+        public const float CameraPitch = 35f;
+        public const float CameraYaw = 45f;
+
+        public static readonly Color Violet = new Color(0.66f, 0.42f, 1f);
+        public static readonly Color Danger = new Color(1f, 0.16f, 0.14f);
+        public static readonly Color Gold = new Color(1f, 0.82f, 0.4f);
+        public static readonly Color HealGreen = new Color(0.4f, 1f, 0.5f);
+
+        static Sprite square, disc;
+
+        /// <summary>Karakter çizimi: Resources/Characters/goblin_attack.png gibi. Dosya yoksa null döner.</summary>
+        public static Sprite Pose(UnitKind kind, string pose) =>
+            Resources.Load<Sprite>($"Characters/{kind.ToString().ToLowerInvariant()}_{pose}");
+
+        public static Vector3 World(Vector2Int tile, float y = 0f) =>
+            new Vector3(tile.x - (Battle.Size - 1) / 2f, y, tile.y - (Battle.Size - 1) / 2f);
+
+        public static Vector2Int Tile(Vector3 world) =>
+            new Vector2Int(Mathf.RoundToInt(world.x + (Battle.Size - 1) / 2f), Mathf.RoundToInt(world.z + (Battle.Size - 1) / 2f));
+
+        public static Sprite Square => square != null ? square : square = MakeSprite(8, (x, y) => 1f);
+        public static Sprite Disc => disc != null ? disc : disc = MakeSprite(64, (x, y) => Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 16f));
+
+        static Sprite MakeSprite(int size, Func<float, float, float> alpha)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    tex.SetPixel(x, y, new Color(1, 1, 1, alpha((x + .5f) / size * 2 - 1, (y + .5f) / size * 2 - 1)));
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * .5f, size);
+        }
+
+        public static SpriteRenderer NewSprite(string name, Transform parent, Sprite sprite, Color color, int order)
+        {
+            var renderer = new GameObject(name).AddComponent<SpriteRenderer>();
+            renderer.transform.SetParent(parent, false);
+            renderer.sprite = sprite;
+            renderer.color = color;
+            renderer.sortingOrder = order;
+            return renderer;
+        }
+
+        public static Color WithAlpha(this Color c, float a) => new Color(c.r, c.g, c.b, a);
+
+        public static IEnumerator Tween(float duration, Action<float> step)
+        {
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                step(t / duration);
+                yield return null;
+            }
+            step(1f);
+        }
+
+        public static float EaseOut(float t) => 1f - (1f - t) * (1f - t) * (1f - t);
+    }
+}

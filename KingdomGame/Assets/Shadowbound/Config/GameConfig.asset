@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df71a69df2358ff49bb498dceeda0b61, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Shadowbound.Core::Shadowbound.GameConfig
+  shadowMoveRange: 3
+  bondLength: 4
+  cutDamage: 2
+  recallCooldown: 3
+  bloodBondHeal: 4
+  healBetweenRooms: 5
+  firstCardXp: 3
+  extraXpPerCard: 1
+  units:
+  - kind: 0
+    displayName: "\u015E\xF6valye"
+    description: "Kendi oynar: biti\u015Fikteki d\xFC\u015Fmana vurur, yoksa en yak\u0131na
+      y\xFCr\xFCr."
+    hp: 12
+    damage: 1
+    range: 1
+    steps: 1
+    xp: 0
+  - kind: 1
+    displayName: "\u0130skelet"
+    description: "Biti\u015Fik kareye vurur."
+    hp: 2
+    damage: 1
+    range: 1
+    steps: 1
+    xp: 1
+  - kind: 2
+    displayName: Goblin
+    description: "Turda 2 kare ko\u015Far, biti\u015Fik kareye vurur."
+    hp: 2
+    damage: 1
+    range: 1
+    steps: 2
+    xp: 1
+  - kind: 3
+    displayName: "B\xFCy\xFCc\xFC"
+    description: "\xC7apraz \xE7izgide 4 kareye b\xFCy\xFC atar."
+    hp: 2
+    damage: 1
+    range: 4
+    steps: 1
+    xp: 2
+  - kind: 4
+    displayName: Cleric
+    description: "Yaral\u0131 dostunu 2 iyile\u015Ftirir. Yoksa \xE7aprazda 3 kareye
+      vurur."
+    hp: 3
+    damage: 1
+    range: 3
+    steps: 1
+    xp: 2
+  - kind: 5
+    displayName: "M\u0131zrakl\u0131 muhaf\u0131z"
+    description: "D\xFCz \xE7izgide 2 kareye m\u0131zrak saplar."
+    hp: 4
+    damage: 1
+    range: 2
+    steps: 1
+    xp: 3
+  - kind: 6
+    displayName: "Sopal\u0131 ogre"
+    description: "Yava\u015Ft\u0131r. \xD6n\xFCndeki 3 kareye 2 hasar vurur."
+    hp: 6
+    damage: 2
+    range: 1
+    steps: 1
+    xp: 3
+  - kind: 7
+    displayName: At
+    description: "L \xE7izerek z\u0131plar, indi\u011Fi yere ve d\xF6rt kom\u015Fusuna
+      2 hasar verir. Sonra bir tur dinlenir."
+    hp: 12
+    damage: 2
+    range: 0
+    steps: 0
+    xp: 5
+  - kind: 8
+    displayName: Vezir
+    description: "Bir tur d\xFCz, bir tur \xE7apraz b\xFCt\xFCn \xE7izgilere vurur.
+      \xDC\xE7\xFCnc\xFC turda iskelet \xE7a\u011F\u0131r\u0131r."
+    hp: 16
+    damage: 2
+    range: 8
+    steps: 0
+    xp: 5
+  rooms:
+  - title: "Zindan giri\u015fi"
+    zone: 1
+    enemies: 020000000200000002000000
+  - title: "H\u00fccreler"
+    zone: 1
+    enemies: 02000000020000000200000004000000
+  - title: "Ogre'nin ini"
+    zone: 1
+    enemies: 020000000200000006000000
+  - title: "Mini boss: At"
+    zone: 1
+    enemies: 070000000200000002000000
+  - title: "Mezarl\u0131k kap\u0131s\u0131"
+    zone: 0
+    enemies: 01000000010000000100000003000000
+  - title: "Katedral koridoru"
+    zone: 0
+    enemies: 01000000010000000300000005000000
+  - title: "Son boss: Vezir"
+    zone: 0
+    enemies: 080000000100000001000000
+  cards:
+  - id: 0
+    title: "Keskin Ba\u011F"
+    description: "Ba\u011F kesi\u011Fi 1 fazla hasar verir."
+    maxStacks: 2
+  - id: 1
+    title: "Uzun Ba\u011F"
+    description: "G\xF6lge 1 kare fazla gider, ba\u011F 1 kare uzar."
+    maxStacks: 2
+  - id: 2
+    title: At Hamlesi
+    description: "G\xF6lge satran\xE7taki at gibi L hamlesi de yapabilir."
+    maxStacks: 1
+  - id: 3
+    title: "K\u0131rba\xE7"
+    description: "\xC7izginin devam\u0131nda, g\xF6lgenin hemen arkas\u0131ndaki
+      d\xFC\u015Fman da kesilir."
+    maxStacks: 1
+  - id: 4
+    title: Zincirleme
+    description: "Tek kesikte 2 d\xFC\u015Fman \xF6ld\xFCr\xFCrsen bir hamle daha
+      yapars\u0131n."
+    maxStacks: 1
+  - id: 5
+    title: "Geri \xC7a\u011F\u0131r"
+    description: "Hizadayken R: \u015F\xF6valye yan\u0131na \xE7ekilir, yoldakiler
+      kesilir. 3 turda bir."
+    maxStacks: 1
+  - id: 6
+    title: "\u0130nfaz"
+    description: "Kesikten 1 canla \xE7\u0131kan d\xFC\u015Fman \xF6l\xFCr."
+    maxStacks: 1
+  - id: 7
+    title: "Kan Ba\u011F\u0131"
+    description: "\u015E\xF6valye hemen 4 can yeniler."
+    maxStacks: 9

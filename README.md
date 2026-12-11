@@ -4,15 +4,37 @@ Kingdom Jam 2026 (11–13 Aralık 2026) için Unity ile geliştirilen oyun.
 
 ## Oyun
 
-_Tema, oyun fikri ve temel döngü buraya eklenecek._
+**Shadowbound** (geçici ad), tema: The Bond.
+
+Bir şövalyenin gölgesisin. Şövalye kendi başına savaşır; sen onunla aynı düz veya çapraz çizgide durduğunda aranızdaki bağ gerilir ve arada kalan bütün düşmanları keser. Yenilen düşmanların gölgelerini emip kart seçersin.
+
+Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes/Main.unity` sahnesini oynat.
+
+- **Denge, odalar, kartlar:** `Assets/Shadowbound/Config/GameConfig.asset`
+- **Karakter çizimi:** `Assets/Shadowbound/Resources/Characters/goblin_idle.png` gibi adlandır. Saldırı ve hasar pozları `goblin_attack.png`, `goblin_hurt.png`. 1024x1024, saydam, ayaklar alttan 128 px yukarıda.
+- **Ses:** `Resources/Sounds/cut` gibi her sesin kendi klasörü var; klasördeki kayıtlardan rastgele biri çalar.
+- **Müzik:** `Resources/Music` içinde `dungeon`, `gothic`, `boss`.
+- **Kural testleri:** Window > General > Test Runner
 
 ## Kontroller
 
-_Eklenecek._
+| Girdi | İş |
+|-------|----|
+| Sol tık | Gölgeyi mor kareye taşı |
+| Boşluk | Turu geç |
+| R | Geri Çağır (kartı alındıysa) |
+| 1, 2, 3 | Kart seç |
+| F1–F7 | İlgili odadan başla (yalnızca editör ve geliştirme build'i) |
 
 ## Takım
 
-_Eklenecek._
+| Kişi | Alan |
+|------|------|
+| Mehmet | Dungeon ve gotik odalar, ışık, sahne |
+| Duygu | Arayüz, menüler, ayarlar |
+| Berke | Ses, müzik, efektler, oynanış ve denge |
+
+Karakterleri üçümüz çiziyoruz.
 
 ## Yapay zekâ kullanım beyanı
 
@@ -21,10 +43,23 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Alan | Araç | Ne ölçüde |
 |------|------|-----------|
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
+| Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
+| Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
+| Geçici görsel ve ses | Claude Code | Prototipteki karakterler, ses efektleri ve tahta çevresi kodla üretildi; takımın çizimleri ve hazır assetlerle değiştiriliyor |
 
 ## Harici kaynaklar
 
-Kullanılan asset, ses ve kütüphaneler lisanslarıyla birlikte burada listelenir.
+### Ortam
+
+| Kaynak | Yazar / Link | Lisans |
+|--------|--------------|--------|
+
+### Arayüz
+
+| Kaynak | Yazar / Link | Lisans |
+|--------|--------------|--------|
+
+### Ses ve müzik
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
