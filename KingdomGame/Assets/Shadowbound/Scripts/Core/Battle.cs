@@ -66,6 +66,49 @@ namespace Shadowbound
             PlanIntents();
         }
 
+        /// <summary>
+        /// Denge botu için: odanın bağımsız kopyası. Kopya verilen koşu durumunu ve zarı kullanır,
+        /// böylece bir hamle asıl oyunu bozmadan denenebilir.
+        /// </summary>
+        public Battle Clone(RunState run, Random rng) => new Battle(this, run, rng);
+
+        Battle(Battle source, RunState run, Random rng)
+        {
+            config = source.config;
+            this.rng = rng;
+            Run = run;
+            nextId = source.nextId;
+            var map = new Dictionary<Unit, Unit>();
+            Knight = CopyUnit(source.Knight, map);
+            foreach (Unit enemy in source.Enemies) Enemies.Add(CopyUnit(enemy, map));
+            foreach (KeyValuePair<Unit, Unit> pair in map) pair.Value.Intent = CopyIntent(pair.Key.Intent, map);
+            Shadow = source.Shadow;
+            foreach (KeyValuePair<Vector2Int, int> soul in source.Souls) Souls[soul.Key] = soul.Value;
+            RecallCooldown = source.RecallCooldown;
+            Cleared = source.Cleared;
+            TurnSpent = source.TurnSpent;
+        }
+
+        static Unit CopyUnit(Unit unit, Dictionary<Unit, Unit> map)
+        {
+            var copy = new Unit
+            {
+                Id = unit.Id, Kind = unit.Kind, Def = unit.Def, Pos = unit.Pos,
+                Hp = unit.Hp, MaxHp = unit.MaxHp, TurnCount = unit.TurnCount
+            };
+            map[unit] = copy;
+            return copy;
+        }
+
+        // Hedef ölmüşse kopyada yoktur; ölü asıl birim kalır, EnemyTurn onu zaten atlar.
+        static Intent CopyIntent(Intent intent, Dictionary<Unit, Unit> map) => new Intent
+        {
+            Type = intent.Type,
+            Tiles = new List<Vector2Int>(intent.Tiles),
+            Destination = intent.Destination,
+            Target = intent.Target != null && map.TryGetValue(intent.Target, out Unit target) ? target : intent.Target
+        };
+
         // ---------- Oyuncu hamleleri ----------
 
         public List<Vector2Int> LegalShadowMoves()

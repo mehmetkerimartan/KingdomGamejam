@@ -21,6 +21,14 @@ namespace Shadowbound
             Hp = MaxHp;
         }
 
+        /// <summary>Denge botu için: bağımsız kopya.</summary>
+        public RunState Clone()
+        {
+            var copy = new RunState(config) { Hp = Hp, Xp = Xp, CardsTaken = CardsTaken };
+            foreach (KeyValuePair<CardId, int> stack in stacks) copy.stacks[stack.Key] = stack.Value;
+            return copy;
+        }
+
         public int XpNeeded => config.firstCardXp + config.extraXpPerCard * CardsTaken;
         public bool CardReady => Xp >= XpNeeded && AvailableCards().Count > 0;
 
