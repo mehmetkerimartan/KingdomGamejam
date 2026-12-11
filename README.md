@@ -45,7 +45,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
-| Oda yerleşimi ve ışık | Claude Code | Hazır paketin parçaları takımın verdiği referansa göre yerleştirildi |
+| Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi |
 | Geçici görsel ve ses | Claude Code | Prototipteki karakterler ve ses efektleri kodla üretildi; takımın çizimleri ve hazır seslerle değiştiriliyor |
 
 ## Harici kaynaklar
@@ -54,7 +54,8 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
-| FANTASTIC Dungeon Pack (odaların bütün modelleri, dokuları ve ateş efektleri) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
+| FANTASTIC Dungeon Pack (zemin, dungeon odaları, eşyalar ve ateş efektleri) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
+| Modular Cathedral Kit (gotik duvarlar, pencereler, sütunlar, kuleler) | SigilsVault (Kevin Barany), https://sigilsvault.itch.io/modular-cathedral-kit | CC0 |
 
 ### Arayüz
 

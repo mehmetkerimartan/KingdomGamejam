@@ -27,7 +27,10 @@ namespace Shadowbound
     {
         public string title;
         public Zone zone;
+        [Tooltip("Haritadaki 1, 2, 3... karelerine sırayla yerleşir.")]
         public List<UnitKind> enemies = new List<UnitKind>();
+        [Tooltip(". zemin, # engel, _ boşluk, K şövalye, S gölge, 1-9 düşman, ^ veya > çıkış")]
+        [TextArea(6, 14)] public string map;
     }
 
     [Serializable]

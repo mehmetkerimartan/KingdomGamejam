@@ -19,7 +19,7 @@ namespace Shadowbound.Tests
         public void CloneDoesNotTouchOriginal()
         {
             var run = new RunState(config);
-            var battle = new Battle(config, run, T(1, 1), T(4, 2),
+            var battle = new Battle(config, run, RoomMap.Open(8), T(1, 1), T(4, 2),
                 new[] { (UnitKind.Skeleton, T(2, 1)), (UnitKind.Ogre, T(6, 6)) }, new Random(1));
             RunState runCopy = run.Clone();
             Battle copy = battle.Clone(runCopy, new Random(1));
@@ -40,7 +40,7 @@ namespace Shadowbound.Tests
         public void ExpertTakesTheObviousKill()
         {
             var run = new RunState(config);
-            var battle = new Battle(config, run, T(1, 1), T(4, 2),
+            var battle = new Battle(config, run, RoomMap.Open(8), T(1, 1), T(4, 2),
                 new[] { (UnitKind.Skeleton, T(2, 1)), (UnitKind.Skeleton, T(1, 2)), (UnitKind.Ogre, T(7, 7)) }, new Random(1));
             new BalanceBot(BotSkill.Expert, new Random(1)).PlayMove(battle);
             Assert.AreEqual(1, battle.Enemies.Count(e => e.Kind == UnitKind.Skeleton), "bitişikteki iskeletlerden biri kesilmeli");

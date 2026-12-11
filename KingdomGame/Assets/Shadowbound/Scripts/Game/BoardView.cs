@@ -12,23 +12,25 @@ namespace Shadowbound
         static readonly Color MarkEdge = new Color(.13f, .03f, .24f, .8f);
 
         [SerializeField] Material line;
-        [Tooltip("Dungeon odaları, oynanış sırasıyla. Oda sayısından azsa sonuncusu tekrarlanır.")]
-        [SerializeField] List<GameObject> dungeonRooms = new List<GameObject>();
-        [Tooltip("Gotik odalar, oynanış sırasıyla.")]
-        [SerializeField] List<GameObject> gothicRooms = new List<GameObject>();
+        [Tooltip("Oda prefab'ları, GameConfig'teki oda sırasıyla.")]
+        [SerializeField] List<RoomView> rooms = new List<RoomView>();
 
         readonly List<SpriteRenderer> moveMarks = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> dangerMarks = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> cutMarks = new List<SpriteRenderer>();
         readonly Dictionary<Vector2Int, Transform> souls = new Dictionary<Vector2Int, Transform>();
 
-        Transform scenery;
+        readonly List<SpriteRenderer> abyss = new List<SpriteRenderer>();
+        RoomView previousRoom;
         LineRenderer bond;
         LineRenderer knightPlan;
         SpriteRenderer knightStep;
         float bondFlash;
 
         public Transform UnitsRoot { get; private set; }
+        public RoomView Room { get; private set; }
+        /// <summary>Çıkışın ötesinde bekleyen oda; son odada null.</summary>
+        public RoomView NextRoom { get; private set; }
 
         void Awake()
         {
@@ -40,6 +42,24 @@ namespace Shadowbound
             knightStep.transform.rotation = Quaternion.Euler(90, 0, 0);
             knightStep.transform.localScale = Vector3.one * .34f;
             HideKnightPlan();
+            for (int i = 0; i < 9; i++)
+            {
+                SpriteRenderer layer = ViewUtil.NewSprite("Uçurum karanlığı", transform, ViewUtil.Square, Color.black, -20);
+                layer.transform.rotation = Quaternion.Euler(90, 0, 0);
+                layer.transform.localScale = Vector3.one * 120;
+                abyss.Add(layer);
+            }
+        }
+
+        /// <summary>Oynanan odadan sonrakine t oranında geçen ışık, sis ve uçurum rengi.</summary>
+        public void ApplyMood(Camera view, Light sun, float t = 0)
+        {
+            Room.ApplyMood(view, sun, NextRoom, t);
+            for (int i = 0; i < abyss.Count; i++)
+            {
+                abyss[i].color = view.backgroundColor.WithAlpha(.2f);
+                abyss[i].transform.position = Room.transform.position + Vector3.down * (2f + i * .55f);
+            }
         }
 
         LineRenderer NewLine(string label, int order)
@@ -56,19 +76,43 @@ namespace Shadowbound
 
         // ---------- Oda kurulumu ----------
 
-        /// <param name="index">Odanın kendi bölümü içindeki sırası.</param>
-        public void BuildRoom(Zone zone, int index)
+        /// <summary>Yolu bu odadan başlatır; bir sonraki oda da ileride görünür.</summary>
+        public void Open(List<RoomDef> path, int index)
         {
             StopAllCoroutines();
-            if (scenery != null) Destroy(scenery.gameObject);
+            ClearUnits();
+            foreach (RoomView room in new[] { previousRoom, Room, NextRoom })
+                if (room != null) Destroy(room.gameObject);
+            ViewUtil.Origin = Vector3.zero;
+            Room = Instantiate(rooms[index], transform);
+            NextRoom = SpawnNext(path, index);
+        }
+
+        /// <summary>Sonraki odayı oynanan oda yapar. Geride kalan görünür kalır, ondan önceki silinir.</summary>
+        public void Advance(List<RoomDef> path, int index)
+        {
+            ClearUnits();
+            if (previousRoom != null) Destroy(previousRoom.gameObject);
+            previousRoom = Room;
+            Room = NextRoom;
+            ViewUtil.Origin = Room.transform.position;
+            NextRoom = SpawnNext(path, index);
+        }
+
+        RoomView SpawnNext(List<RoomDef> path, int index)
+        {
+            if (index + 1 >= path.Count) return null;
+            Vector2Int offset = new RoomMap(path[index].map).OffsetTo(new RoomMap(path[index + 1].map));
+            return Instantiate(rooms[index + 1], ViewUtil.World(offset), Quaternion.identity, transform);
+        }
+
+        void ClearUnits()
+        {
             foreach (Transform soul in souls.Values) Destroy(soul.gameObject);
             souls.Clear();
             foreach (Transform unit in UnitsRoot) Destroy(unit.gameObject);
             bond.enabled = false;
             ClearMarks();
-
-            List<GameObject> rooms = zone == Zone.Gothic ? gothicRooms : dungeonRooms;
-            scenery = Instantiate(rooms[Mathf.Min(index, rooms.Count - 1)], transform).transform;
         }
 
         // ---------- Vurgular ----------
@@ -123,7 +167,7 @@ namespace Shadowbound
 
         public void HideKnightPlan() => knightPlan.enabled = knightStep.enabled = false;
 
-        void ClearMarks()
+        public void ClearMarks()
         {
             Clear(moveMarks);
             Clear(dangerMarks);

@@ -26,15 +26,20 @@ namespace Shadowbound.EditorTools
             var camera = new GameObject("Kamera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             camera.tag = "MainCamera";
             camera.orthographic = true;
-            camera.orthographicSize = 6f;
+            camera.farClipPlane = 140f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.transform.rotation = Quaternion.Euler(ViewUtil.CameraPitch, ViewUtil.CameraYaw, 0);
-            camera.transform.position = Vector3.up * 1f - camera.transform.forward * 25f;
             UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();
             cameraData.renderPostProcessing = true;
             cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
 
+            // Renkleri oynanan odanın RoomView'ı verir.
             RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            var sun = new GameObject("Ana ışık", typeof(Light)).GetComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
 
             var volume = new GameObject("Görüntü efektleri", typeof(Volume)).GetComponent<Volume>();
             volume.sharedProfile = LoadOrCreateProfile();
@@ -52,7 +57,7 @@ namespace Shadowbound.EditorTools
                 new GameObject("Music", typeof(Music)).transform.SetParent(go.transform, false);
             });
             Assign(game.AddComponent<GameDirector>(),
-                ("config", config), ("view", camera),
+                ("config", config), ("view", camera), ("sun", sun),
                 ("board", board.GetComponent<BoardView>()), ("hud", hud.GetComponent<HudView>()),
                 ("sfx", audio.GetComponentInChildren<Sfx>()), ("music", audio.GetComponentInChildren<Music>()));
 

@@ -39,7 +39,7 @@ namespace Shadowbound
             {
                 var room = new RoomResult { Index = index, HpBefore = run.Hp };
                 result.Rooms.Add(room);
-                var battle = new Battle(config, run, config.rooms[index].enemies, rng);
+                var battle = new Battle(config, run, config.rooms[index], rng);
 
                 while (!battle.Cleared && !battle.Lost && room.Turns < MaxTurnsPerRoom)
                 {

@@ -17,6 +17,7 @@ namespace Shadowbound
         [SerializeField] Sfx sfx;
         [SerializeField] Music music;
         [SerializeField] Camera view;
+        [SerializeField] Light sun;
 
         readonly Dictionary<Unit, UnitView> units = new Dictionary<Unit, UnitView>();
         Random rng;
@@ -38,12 +39,11 @@ namespace Shadowbound
 
         void Start()
         {
-            cameraHome = view.transform.position;
             hud.Build();
             fx = Fx.Create(view, hud.Font);
             hud.PassClicked += RequestPass;
             hud.RecallClicked += RequestRecall;
-            board.BuildRoom(config.rooms[0].zone, 0);
+            OpenPath(0);
             hud.ShowMessage("Shadowbound",
                 "Sen bir şövalyenin gölgesisin. Şövalye kendi başına savaşır.\n" +
                 "Onunla aynı düz veya çapraz çizgide durursan aranızdaki bağ gerilir\n" +
@@ -61,8 +61,18 @@ namespace Shadowbound
             StartCoroutine(PlayRun(firstRoom));
         }
 
+        void OpenPath(int room)
+        {
+            board.Open(config.rooms, room);
+            board.ApplyMood(view, sun);
+            view.transform.position = cameraHome = CameraAt(board.Room);
+        }
+
+        Vector3 CameraAt(RoomView room) => room.transform.position + room.focus - view.transform.forward * 40f;
+
         IEnumerator PlayRun(int firstRoom)
         {
+            OpenPath(firstRoom);
             for (RoomIndex = firstRoom; RoomIndex < config.rooms.Count; RoomIndex++)
             {
                 yield return PlayRoom(config.rooms[RoomIndex]);
@@ -75,6 +85,7 @@ namespace Shadowbound
                     yield break;
                 }
                 run.Heal(config.healBetweenRooms);
+                if (board.NextRoom != null) yield return Travel(new RoomMap(config.rooms[RoomIndex + 1].map));
             }
             music.Stop();
             sfx.Play(Sound.Win);
@@ -85,14 +96,18 @@ namespace Shadowbound
         IEnumerator PlayRoom(RoomDef room)
         {
             AwaitingMove = AwaitingCard = false;
-            view.transform.position = cameraHome;
             units.Clear();
-            board.BuildRoom(room.zone, config.rooms.Take(RoomIndex).Count(r => r.zone == room.zone));
             fx.SetZone(room.zone);
             music.EnterRoom(room);
-            battle = new Battle(config, run, room.enemies, rng);
+            battle = new Battle(config, run, room, rng);
             AddUnit(battle.Knight);
-            foreach (Unit enemy in battle.Enemies) AddUnit(enemy);
+            float delay = .2f;
+            foreach (Unit enemy in battle.Enemies)
+            {
+                AddUnit(enemy);
+                units[enemy].StartCoroutine(units[enemy].Rise(delay));
+                delay += .12f;
+            }
             shadow = ShadowView.Create(ViewUtil.Pose(UnitKind.Knight, "idle"), board.UnitsRoot);
             shadow.transform.position = ViewUtil.World(battle.Shadow);
 
@@ -121,6 +136,40 @@ namespace Shadowbound
             hud.SetHint("");
             if (battle.Lost) yield return new WaitForSeconds(.7f);
             else yield return hud.Banner("Oda temizlendi", .6f);
+        }
+
+        /// <summary>Kapı açılır; şövalye köprüden geçer, gölgesi ve kamera onu izler.</summary>
+        IEnumerator Travel(RoomMap next)
+        {
+            hud.SetPassEnabled(false);
+            hud.SetTooltip(null);
+            board.ClearMarks();
+            sfx.Play(Sound.Move);
+            yield return board.Room.OpenGate();
+
+            RoomMap map = battle.Map;
+            Vector2Int offset = map.OffsetTo(next), exit = map.Exit.Value;
+            Vector2Int entry = exit + map.ExitDir * (RoomMap.BridgeLength + 1);
+            IEnumerable<Vector2Int> route = map.Path(battle.Knight.Pos, exit)
+                .Concat(Enumerable.Range(1, RoomMap.BridgeLength + 1).Select(i => exit + map.ExitDir * i))
+                .Concat(next.Path(entry - offset, next.Knight).Select(t => t + offset));
+            List<Vector3> steps = route.Select(t => ViewUtil.World(t)).ToList();
+
+            UnitView knight = units[battle.Knight];
+            const float stepTime = .15f;
+            Vector3 from = cameraHome, to = CameraAt(board.NextRoom);
+            Coroutine trail = StartCoroutine(shadow.Trail(knight.transform, 1f));
+            Coroutine walk = StartCoroutine(knight.Walk(steps, stepTime));
+            yield return ViewUtil.Tween(steps.Count * stepTime + .2f, t =>
+            {
+                float k = Mathf.SmoothStep(0, 1, t);
+                view.transform.position = cameraHome = Vector3.Lerp(from, to, k);
+                board.ApplyMood(view, sun, k);
+            });
+            yield return walk;
+            StopCoroutine(trail);
+            yield return shadow.Slide(next.Shadow + offset, .2f);
+            board.Advance(config.rooms, RoomIndex + 1);
         }
 
         // ---------- Oyuncu girdisi ----------
@@ -243,7 +292,7 @@ namespace Shadowbound
             Ray ray = view.ScreenPointToRay(screen);
             if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance)) return null;
             Vector2Int tile = ViewUtil.Tile(ray.GetPoint(distance));
-            return Battle.Inside(tile) ? tile : (Vector2Int?)null;
+            return battle.Map.Walkable(tile) ? tile : (Vector2Int?)null;
         }
 
         void LateUpdate()
@@ -330,7 +379,7 @@ namespace Shadowbound
                     break;
                 case GameEventType.UnitDamaged:
                     units[e.Unit].SetHp(e.HpAfter);
-                    StartCoroutine(units[e.Unit].Flinch());
+                    units[e.Unit].StartCoroutine(units[e.Unit].Flinch());
                     fx.Damage(units[e.Unit].Chest, e.Amount, e.Unit == battle.Knight);
                     if (e.Unit == battle.Knight)
                     {

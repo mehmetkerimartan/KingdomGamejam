@@ -12,7 +12,6 @@ namespace Shadowbound
     /// </summary>
     public class Battle
     {
-        public const int Size = 8;
         const int MaxVizierMinions = 4;
 
         static readonly Vector2Int[] Straight =
@@ -31,6 +30,7 @@ namespace Shadowbound
         int nextId = 1;
 
         public RunState Run { get; }
+        public RoomMap Map { get; }
         public Unit Knight { get; }
         public Vector2Int Shadow { get; private set; }
         public List<Unit> Enemies { get; } = new List<Unit>();
@@ -41,29 +41,35 @@ namespace Shadowbound
         /// <summary>Gölge hamlesini yaptı mı; true ise sıra şövalye ve düşmanlarda.</summary>
         public bool TurnSpent { get; private set; }
 
-        public Battle(GameConfig config, RunState run, IEnumerable<UnitKind> enemies, Random rng)
+        public Battle(GameConfig config, RunState run, RoomDef room, Random rng)
+            : this(config, run, new RoomMap(room.map), rng)
         {
-            this.config = config;
-            this.rng = rng;
-            Run = run;
-            Knight = Create(UnitKind.Knight, new Vector2Int(3, 1));
-            Knight.Hp = run.Hp;
-            Knight.MaxHp = run.MaxHp;
-            Shadow = new Vector2Int(3, 0);
-            foreach (UnitKind kind in enemies)
-                Enemies.Add(Create(kind, kind == UnitKind.Vizier ? new Vector2Int(4, 6) : RandomSpawnTile()));
+            foreach ((UnitKind kind, Vector2Int pos) in room.enemies.Zip(Map.Spawns, (k, p) => (k, p)))
+                Enemies.Add(Create(kind, pos));
             PlanIntents();
         }
 
-        /// <summary>Testler için: düşmanları verilen karelere yerleştirir.</summary>
-        public Battle(GameConfig config, RunState run, Vector2Int knight, Vector2Int shadow,
+        /// <summary>Testler için: her şeyi verilen karelere yerleştirir.</summary>
+        public Battle(GameConfig config, RunState run, RoomMap map, Vector2Int knight, Vector2Int shadow,
             IEnumerable<(UnitKind kind, Vector2Int pos)> enemies, Random rng)
-            : this(config, run, Array.Empty<UnitKind>(), rng)
+            : this(config, run, map, rng)
         {
             Knight.Pos = knight;
             Shadow = shadow;
             foreach ((UnitKind kind, Vector2Int pos) in enemies) Enemies.Add(Create(kind, pos));
             PlanIntents();
+        }
+
+        Battle(GameConfig config, RunState run, RoomMap map, Random rng)
+        {
+            this.config = config;
+            this.rng = rng;
+            Run = run;
+            Map = map;
+            Knight = Create(UnitKind.Knight, map.Knight);
+            Knight.Hp = run.Hp;
+            Knight.MaxHp = run.MaxHp;
+            Shadow = map.Shadow;
         }
 
         /// <summary>
@@ -77,6 +83,7 @@ namespace Shadowbound
             config = source.config;
             this.rng = rng;
             Run = run;
+            Map = source.Map;
             nextId = source.nextId;
             var map = new Dictionary<Unit, Unit>();
             Knight = CopyUnit(source.Knight, map);
@@ -125,7 +132,7 @@ namespace Shadowbound
 
         void TryAddMove(List<Vector2Int> moves, Vector2Int tile)
         {
-            if (Inside(tile) && !Occupied(tile) && Distance(tile, Knight.Pos) <= Run.BondLength && !moves.Contains(tile))
+            if (Free(tile) && Distance(tile, Knight.Pos) <= Run.BondLength && !moves.Contains(tile))
                 moves.Add(tile);
         }
 
@@ -137,7 +144,7 @@ namespace Shadowbound
         }
 
         public bool IsAligned(Vector2Int shadowTile) =>
-            shadowTile != Knight.Pos && TryGetLine(Knight.Pos, shadowTile, out _, out _);
+            TryGetLine(Knight.Pos, shadowTile, out _, out _) && !Blocked(Knight.Pos, shadowTile);
 
         public List<GameEvent> MoveShadow(Vector2Int to)
         {
@@ -179,7 +186,7 @@ namespace Shadowbound
             Vector2Int from = Knight.Pos;
             for (int i = line.Count - 1; i >= 0; i--)
             {
-                if (Occupied(line[i])) continue;
+                if (!Free(line[i])) continue;
                 Knight.Pos = line[i];
                 break;
             }
@@ -196,8 +203,8 @@ namespace Shadowbound
                 .OrderBy(e => e.Hp).ThenBy(e => e.Id).FirstOrDefault();
             if (adjacent != null) return new KnightPlan { AttackTarget = adjacent };
 
-            Unit nearest = Enemies.OrderBy(e => Distance(e.Pos, Knight.Pos))
-                .ThenBy(e => Manhattan(e.Pos, Knight.Pos)).ThenBy(e => e.Id).FirstOrDefault();
+            Unit nearest = Enemies.OrderBy(e => Approach(Knight.Pos, e.Pos))
+                .ThenBy(e => e.Id).FirstOrDefault();
             if (nearest == null) return default;
             Vector2Int step = BestStep(Knight.Pos, t => Approach(t, nearest.Pos));
             return new KnightPlan { StepTo = step, Moves = step != Knight.Pos };
@@ -246,9 +253,9 @@ namespace Shadowbound
         void DragShadow(List<GameEvent> events)
         {
             Vector2Int from = Shadow;
-            while (Distance(Shadow, Knight.Pos) > Run.BondLength)
-                Shadow += new Vector2Int(Math.Sign(Knight.Pos.x - Shadow.x), Math.Sign(Knight.Pos.y - Shadow.y));
-            if (Shadow == from) return;
+            if (Distance(Shadow, Knight.Pos) <= Run.BondLength) return;
+            Shadow = Map.Floor().Where(t => t != Knight.Pos && Distance(t, Knight.Pos) <= Run.BondLength)
+                .OrderBy(t => Distance(t, from)).ThenBy(t => Manhattan(t, from)).First();
             events.Add(new GameEvent { Type = GameEventType.ShadowDragged, From = from, To = Shadow });
             AbsorbSoul(Shadow, events);
         }
@@ -265,7 +272,7 @@ namespace Shadowbound
                     break;
                 case IntentType.Leap:
                     Vector2Int from = enemy.Pos;
-                    if (!Occupied(intent.Destination)) enemy.Pos = intent.Destination;
+                    if (Free(intent.Destination)) enemy.Pos = intent.Destination;
                     events.Add(new GameEvent { Type = GameEventType.EnemyLeaped, Unit = enemy, From = from, To = enemy.Pos, Tiles = intent.Tiles });
                     HitKnight(enemy, intent.Tiles, events);
                     break;
@@ -277,7 +284,7 @@ namespace Shadowbound
                 case IntentType.Summon:
                     foreach (Vector2Int tile in intent.Tiles)
                     {
-                        if (Occupied(tile)) continue;
+                        if (!Free(tile)) continue;
                         Unit minion = Create(UnitKind.Skeleton, tile);
                         Enemies.Add(minion);
                         events.Add(new GameEvent { Type = GameEventType.EnemySummoned, Unit = minion, To = tile });
@@ -332,14 +339,14 @@ namespace Shadowbound
             foreach (Vector2Int leap in Leaps)
             {
                 Vector2Int tile = enemy.Pos + leap;
-                if (!Inside(tile) || Occupied(tile)) continue;
-                int score = Manhattan(tile, Knight.Pos);
+                if (!Free(tile)) continue;
+                int score = Approach(tile, Knight.Pos);
                 if (score >= bestScore) continue;
                 best = tile;
                 bestScore = score;
             }
             var tiles = new List<Vector2Int> { best };
-            tiles.AddRange(Straight.Select(d => best + d).Where(Inside));
+            tiles.AddRange(Straight.Select(d => best + d).Where(Map.Walkable));
             return new Intent { Type = IntentType.Leap, Destination = best, Tiles = tiles };
         }
 
@@ -350,7 +357,7 @@ namespace Shadowbound
             {
                 if (Enemies.Count - 1 < MaxVizierMinions)
                 {
-                    List<Vector2Int> spots = AllTiles()
+                    List<Vector2Int> spots = Map.Floor()
                         .Where(t => !Occupied(t) && Distance(t, enemy.Pos) <= 2 && Distance(t, Knight.Pos) >= 2)
                         .OrderBy(_ => rng.Next()).Take(2).ToList();
                     if (spots.Count > 0) return new Intent { Type = IntentType.Summon, Tiles = spots };
@@ -366,7 +373,7 @@ namespace Shadowbound
         {
             tiles = null;
             Vector2Int target = Knight.Pos;
-            if (!TryGetLine(pos, target, out Vector2Int dir, out int length) || length > enemy.Def.range) return false;
+            if (!TryGetLine(pos, target, out Vector2Int dir, out int length) || length > enemy.Def.range || Blocked(pos, target)) return false;
             bool diagonal = dir.x != 0 && dir.y != 0;
             switch (enemy.Kind)
             {
@@ -387,7 +394,7 @@ namespace Shadowbound
                     var side = new Vector2Int(dir.y, dir.x);
                     tiles = (diagonal
                         ? new[] { pos + dir, pos + new Vector2Int(dir.x, 0), pos + new Vector2Int(0, dir.y) }
-                        : new[] { pos + dir, pos + dir + side, pos + dir - side }).Where(Inside).ToList();
+                        : new[] { pos + dir, pos + dir + side, pos + dir - side }).Where(Map.Walkable).ToList();
                     return true;
                 default:
                     return false;
@@ -457,6 +464,7 @@ namespace Shadowbound
 
         List<Vector2Int> BondTiles(Vector2Int shadowTile)
         {
+            if (Blocked(Knight.Pos, shadowTile)) return new List<Vector2Int>();
             List<Vector2Int> tiles = Between(Knight.Pos, shadowTile);
             if (Run.Has(CardId.Whip) && shadowTile != Knight.Pos && TryGetLine(Knight.Pos, shadowTile, out Vector2Int dir, out _))
                 tiles.Add(shadowTile + dir);
@@ -479,10 +487,14 @@ namespace Shadowbound
             return length > 0 && (d.x == 0 || d.y == 0 || Math.Abs(d.x) == Math.Abs(d.y));
         }
 
-        static List<Vector2Int> Ray(Vector2Int from, Vector2Int dir, int length)
+        /// <summary>Bağ ve saldırılar boşluğun üstünden geçer, engelden geçemez.</summary>
+        bool Blocked(Vector2Int a, Vector2Int b) => Between(a, b).Any(Map.IsWall);
+
+        List<Vector2Int> Ray(Vector2Int from, Vector2Int dir, int length)
         {
             var tiles = new List<Vector2Int>();
-            for (int i = 1; i <= length && Inside(from + dir * i); i++) tiles.Add(from + dir * i);
+            for (int i = 1; i <= length && !Map.IsWall(from + dir * i); i++)
+                if (Map.Walkable(from + dir * i)) tiles.Add(from + dir * i);
             return tiles;
         }
 
@@ -493,7 +505,7 @@ namespace Shadowbound
             foreach (Vector2Int dir in AllDirs)
             {
                 Vector2Int tile = from + dir;
-                if (!Inside(tile) || Occupied(tile)) continue;
+                if (!Free(tile)) continue;
                 int s = score(tile);
                 if (s >= bestScore) continue;
                 best = tile;
@@ -502,25 +514,12 @@ namespace Shadowbound
             return best;
         }
 
-        static int Approach(Vector2Int a, Vector2Int b) => Distance(a, b) * 20 + Manhattan(a, b);
+        int Approach(Vector2Int a, Vector2Int b) => Map.Steps(a, b) * 20 + Manhattan(a, b);
         public static int Distance(Vector2Int a, Vector2Int b) => Math.Max(Math.Abs(a.x - b.x), Math.Abs(a.y - b.y));
         static int Manhattan(Vector2Int a, Vector2Int b) => Math.Abs(a.x - b.x) + Math.Abs(a.y - b.y);
-        public static bool Inside(Vector2Int t) => t.x >= 0 && t.y >= 0 && t.x < Size && t.y < Size;
+        bool Free(Vector2Int t) => Map.Walkable(t) && !Occupied(t);
         public bool Occupied(Vector2Int t) => Knight.Pos == t || Enemies.Any(e => e.Pos == t);
         public Unit EnemyAt(Vector2Int t) => Enemies.Find(e => e.Pos == t);
-
-        static IEnumerable<Vector2Int> AllTiles()
-        {
-            for (int x = 0; x < Size; x++)
-                for (int y = 0; y < Size; y++)
-                    yield return new Vector2Int(x, y);
-        }
-
-        Vector2Int RandomSpawnTile()
-        {
-            List<Vector2Int> free = AllTiles().Where(t => t.y >= 4 && !Occupied(t)).ToList();
-            return free[rng.Next(free.Count)];
-        }
 
         Unit Create(UnitKind kind, Vector2Int pos)
         {

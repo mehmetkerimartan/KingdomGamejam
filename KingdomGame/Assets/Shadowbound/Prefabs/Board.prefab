@@ -45,12 +45,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Shadowbound.Game::Shadowbound.BoardView
   line: {fileID: 2100000, guid: 14703396ea2d1454fb531c3222e04eea, type: 2}
-  dungeonRooms:
-  - {fileID: 5200371975241274898, guid: 318215dfec835da42868167840a5fdb6, type: 3}
-  - {fileID: 3834352173399057512, guid: 3377720dbcc609c4b8575c2d5ad884ba, type: 3}
-  - {fileID: 7817452232638062831, guid: a9c91a6304069a6489d8328dc43a7037, type: 3}
-  - {fileID: 6851791575630897318, guid: cadcb6f6476690d419b8b43622e29e9c, type: 3}
-  gothicRooms:
-  - {fileID: 8685458420256062346, guid: f7ff1a0d02f2253459f772a6cbb1b00f, type: 3}
-  - {fileID: 8529221358527798730, guid: 671d4a8a7bc1bf7408b0c4a4b49a7f4e, type: 3}
-  - {fileID: 3723822810966357350, guid: 9d4c7185bd5625c4b8f2c233bfab5fa5, type: 3}
+  rooms:
+  - {fileID: 5993791055344771780, guid: 318215dfec835da42868167840a5fdb6, type: 3}
+  - {fileID: 4468418953986765073, guid: 3377720dbcc609c4b8575c2d5ad884ba, type: 3}
+  - {fileID: 3596286456543830832, guid: a9c91a6304069a6489d8328dc43a7037, type: 3}
+  - {fileID: 2671499546422881786, guid: cadcb6f6476690d419b8b43622e29e9c, type: 3}
+  - {fileID: 4501644584451568712, guid: f7ff1a0d02f2253459f772a6cbb1b00f, type: 3}
+  - {fileID: 1640931258464574038, guid: 671d4a8a7bc1bf7408b0c4a4b49a7f4e, type: 3}
+  - {fileID: 4235070027827388859, guid: 9d4c7185bd5625c4b8f2c233bfab5fa5, type: 3}

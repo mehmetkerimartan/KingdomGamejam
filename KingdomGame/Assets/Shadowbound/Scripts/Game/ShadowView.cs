@@ -51,6 +51,18 @@ namespace Shadowbound
             foreach (SpriteRenderer eye in eyes) eye.enabled = !closed;
         }
 
+        /// <summary>Hedefi belli bir mesafeden izler; hedef yok olunca durur.</summary>
+        public IEnumerator Trail(Transform target, float distance)
+        {
+            while (target != null)
+            {
+                Vector3 to = Vector3.ProjectOnPlane(target.position, Vector3.up) - transform.position;
+                float move = to.magnitude - distance;
+                if (move > 0) transform.position += to.normalized * Mathf.Min(move, Time.deltaTime * 12f);
+                yield return null;
+            }
+        }
+
         public IEnumerator Slide(Vector2Int to, float duration)
         {
             Vector3 a = transform.position, b = ViewUtil.World(to);

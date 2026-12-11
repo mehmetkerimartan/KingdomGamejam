@@ -23,7 +23,7 @@ namespace Shadowbound.Tests
         static Vector2Int T(int x, int y) => new Vector2Int(x, y);
 
         Battle Make(Vector2Int knight, Vector2Int shadow, params (UnitKind, Vector2Int)[] enemies) =>
-            new Battle(config, run, knight, shadow, enemies, new Random(1));
+            new Battle(config, run, RoomMap.Open(8), knight, shadow, enemies, new Random(1));
 
         [Test]
         public void AlignedShadowCutsEveryoneBetween()
@@ -106,6 +106,34 @@ namespace Shadowbound.Tests
             battle.MoveShadow(T(4, 1));
             Assert.IsTrue(battle.Cleared);
             Assert.AreEqual(1, run.Xp);
+        }
+
+        [Test]
+        public void WallBlocksBondButGapDoesNot()
+        {
+            var map = new RoomMap("......\n......\n.#....\n.._...");
+            var battle = new Battle(config, run, map, T(0, 1), T(5, 2), new[] { (UnitKind.Ogre, T(2, 1)) }, new Random(1));
+            Assert.IsEmpty(battle.PreviewCut(T(3, 1)), "engel bağı keser");
+            battle = new Battle(config, run, map, T(0, 0), T(5, 2), new[] { (UnitKind.Ogre, T(3, 0)) }, new Random(1));
+            Assert.AreEqual(1, battle.PreviewCut(T(4, 0)).Count, "bağ boşluğun üstünden geçer");
+            Assert.IsFalse(battle.LegalShadowMoves().Any(t => !map.Walkable(t)));
+        }
+
+        [Test]
+        public void EveryRoomIsConnectedAndMatchesItsEnemies()
+        {
+            for (int i = 0; i < config.rooms.Count; i++)
+            {
+                RoomDef room = config.rooms[i];
+                var map = new RoomMap(room.map);
+                Assert.AreEqual(room.enemies.Count, map.Spawns.Count(), $"{room.title}: düşman sayısı");
+                foreach (Vector2Int tile in map.Floor()) Assert.Less(map.Steps(tile, map.Knight), 100, $"{room.title}: {tile} kopuk");
+                if (i == config.rooms.Count - 1) continue;
+                Assert.IsNotNull(map.Exit, $"{room.title}: çıkış yok");
+                var next = new RoomMap(config.rooms[i + 1].map);
+                Vector2Int entry = map.Exit.Value + map.ExitDir * (RoomMap.BridgeLength + 1) - map.OffsetTo(next);
+                Assert.IsTrue(next.Walkable(entry), $"{room.title}: köprü boşluğa çıkıyor");
+            }
         }
     }
 }

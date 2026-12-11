@@ -21,11 +21,13 @@ namespace Shadowbound
         public static Sprite Pose(UnitKind kind, string pose) =>
             Resources.Load<Sprite>($"Characters/{kind.ToString().ToLowerInvariant()}_{pose}");
 
-        public static Vector3 World(Vector2Int tile, float y = 0f) =>
-            new Vector3(tile.x - (Battle.Size - 1) / 2f, y, tile.y - (Battle.Size - 1) / 2f);
+        /// <summary>Oynanan odanın (0,0) karesinin dünyadaki yeri.</summary>
+        public static Vector3 Origin { get; set; }
+
+        public static Vector3 World(Vector2Int tile, float y = 0f) => Origin + new Vector3(tile.x, y, tile.y);
 
         public static Vector2Int Tile(Vector3 world) =>
-            new Vector2Int(Mathf.RoundToInt(world.x + (Battle.Size - 1) / 2f), Mathf.RoundToInt(world.z + (Battle.Size - 1) / 2f));
+            new Vector2Int(Mathf.RoundToInt(world.x - Origin.x), Mathf.RoundToInt(world.z - Origin.z));
 
         public static Sprite Square => square != null ? square : square = MakeSprite(8, (x, y) => 1f);
         public static Sprite Disc => disc != null ? disc : disc = MakeSprite(64, (x, y) => Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 16f));

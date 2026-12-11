@@ -140,6 +140,31 @@ namespace Shadowbound
                 transform.position = Vector3.Lerp(a, b, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * height));
         }
 
+        /// <summary>Verilen noktalardan adım adım geçer.</summary>
+        public IEnumerator Walk(IEnumerable<Vector3> path, float stepTime)
+        {
+            foreach (Vector3 b in path)
+            {
+                Vector3 a = transform.position;
+                FaceTowards(b - a);
+                yield return ViewUtil.Tween(stepTime, t =>
+                    transform.position = Vector3.Lerp(a, b, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .12f));
+            }
+        }
+
+        /// <summary>Oda başında yerdeki karanlıktan doğrulur; Melt'in tersi.</summary>
+        public IEnumerator Rise(float delay)
+        {
+            body.localScale = new Vector3(1.3f, 0, 1);
+            yield return new WaitForSeconds(delay);
+            yield return ViewUtil.Tween(.35f, t =>
+            {
+                float k = ViewUtil.EaseOut(t);
+                sprite.color = Color.Lerp(new Color(.08f, .03f, .14f), Color.white, t);
+                body.localScale = new Vector3(1.3f - k * .3f, k, 1);
+            });
+        }
+
         public IEnumerator Lunge(Vector3 target)
         {
             Vector3 a = transform.position;
