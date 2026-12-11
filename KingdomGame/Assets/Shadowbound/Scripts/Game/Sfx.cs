@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    public enum Sound { Move, Cut, Hit, Hurt, Die, Soul, Step, Card, Win, Lose }
+    /// <summary>Click: arayüz düğmeleri. Resources/Sounds/click klasörüne kayıt konunca çalar.</summary>
+    public enum Sound { Move, Cut, Hit, Hurt, Die, Soul, Step, Card, Win, Lose, Click }
 
     /// <summary>Resources/Sounds/cut gibi her sesin klasöründen rastgele bir kayıt çalar.</summary>
     [RequireComponent(typeof(AudioSource))]

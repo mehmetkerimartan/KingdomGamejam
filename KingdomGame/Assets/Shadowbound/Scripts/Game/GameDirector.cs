@@ -27,6 +27,7 @@ namespace Shadowbound
         Vector2Int? hovered;
         List<GameEvent> pendingEvents;
         int pickedCard = -1;
+        bool paused, running;
 
         public Battle Battle => battle;
         public RunState Run => run;
@@ -41,17 +42,22 @@ namespace Shadowbound
             hud.Build();
             hud.PassClicked += RequestPass;
             hud.RecallClicked += RequestRecall;
+            hud.PauseClicked += Pause;
+            hud.Clicked += () => sfx.Play(Sound.Click);
+            hud.SfxPreview += () => sfx.Play(Sound.Soul);
+            hud.SpeedChanged += ApplySpeed;
+            ApplySpeed();
             board.BuildRoom(config.rooms[0].zone, 0);
-            hud.ShowMessage("Shadowbound",
-                "Sen bir şövalyenin gölgesisin. Şövalye kendi başına savaşır.\n" +
-                "Onunla aynı düz veya çapraz çizgide durursan aranızdaki bağ gerilir\n" +
-                "ve arada kalan bütün düşmanları keser.",
-                "Başla", () => StartRun(0));
+            hud.ShowMainMenu(() => StartRun(0));
         }
 
         public void StartRun(int firstRoom)
         {
             StopAllCoroutines();
+            paused = false;
+            running = true;
+            ApplySpeed();
+            hud.CloseMenus();
             hud.CloseOverlay();
             hud.HideBanner();
             rng = new Random();
@@ -66,18 +72,69 @@ namespace Shadowbound
                 yield return PlayRoom(config.rooms[RoomIndex]);
                 if (battle.Lost)
                 {
+                    running = false;
                     music.Stop();
                     sfx.Play(Sound.Lose);
                     hud.ShowBattle(false);
-                    hud.ShowMessage("Bağ koptu", $"Şövalye {RoomIndex + 1}. odada düştü ve gölgesi de söndü.", "Yeniden başla", () => StartRun(0));
+                    hud.ShowMessage("Bağ koptu", $"Şövalye {RoomIndex + 1}. odada düştü ve gölgesi de söndü.", "Yeniden başla", () => StartRun(0), "Ana menü", ReturnToMenu);
                     yield break;
                 }
                 run.Heal(config.healBetweenRooms);
             }
+            running = false;
             music.Stop();
             sfx.Play(Sound.Win);
             hud.ShowBattle(false);
-            hud.ShowMessage("Vezir düştü", "Katedral sessiz. Şövalye ve gölgesi hâlâ birbirine bağlı.", "Yeniden oyna", () => StartRun(0));
+            hud.ShowMessage("Vezir düştü", "Katedral sessiz. Şövalye ve gölgesi hâlâ birbirine bağlı.", "Yeniden oyna", () => StartRun(0), "Ana menü", ReturnToMenu);
+        }
+
+        // ---------- Menüler ----------
+
+        /// <summary>Koşu sürerken duraklatma menüsünü açar ve zamanı dondurur.</summary>
+        public void Pause()
+        {
+            if (!running || paused || hud.MenuOpen) return;
+            paused = true;
+            Time.timeScale = 0;
+            hud.ShowPause(Resume, ReturnToMenu);
+        }
+
+        public void Resume()
+        {
+            hud.CloseMenus();
+            paused = false;
+            ApplySpeed();
+        }
+
+        /// <summary>Koşuyu bırakır, tahtayı ilk odaya sıfırlar ve ana menüyü açar.</summary>
+        public void ReturnToMenu()
+        {
+            StopAllCoroutines();
+            paused = running = false;
+            ApplySpeed();
+            AwaitingMove = AwaitingCard = false;
+            battle = null;
+            run = null;
+            shadow = null;
+            units.Clear();
+            view.transform.position = cameraHome;
+            music.Stop();
+            hud.CloseOverlay();
+            hud.HideBanner();
+            hud.ShowBattle(false);
+            board.BuildRoom(config.rooms[0].zone, 0);
+            hud.ShowMainMenu(() => StartRun(0));
+        }
+
+        void ApplySpeed()
+        {
+            if (!paused) Time.timeScale = GameSettings.GameSpeed;
+        }
+
+        void OnEscape()
+        {
+            if (!hud.MenuOpen) Pause();
+            else if (!hud.Back() && paused) Resume();
         }
 
         IEnumerator PlayRoom(RoomDef room)
@@ -187,7 +244,8 @@ namespace Shadowbound
 
         void Update()
         {
-            if (Time.timeScale == 0) return; // duraklatma menüsü açık
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnEscape();
+            if (hud.MenuOpen) return;
             ReadKeys();
             if (battle != null) ReadPointer();
         }
@@ -365,6 +423,7 @@ namespace Shadowbound
 
         IEnumerator Shake(float strength)
         {
+            if (!GameSettings.ScreenShake) yield break;
             yield return ViewUtil.Tween(.22f, t =>
             {
                 Vector2 offset = UnityEngine.Random.insideUnitCircle * (strength * (1 - t));

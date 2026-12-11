@@ -15,6 +15,9 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 - **Ses:** `Resources/Sounds/cut` gibi her sesin kendi klasörü var; klasördeki kayıtlardan rastgele biri çalar.
 - **Müzik:** `Resources/Music` içinde `dungeon`, `gothic`, `boss`.
 - **Kural testleri:** Window > General > Test Runner
+- **Arayüz:** Tamamı kodla kurulur. Savaş ekranı `Scripts/Game/HudView.cs`; ana menü, duraklatma, ayarlar, nasıl oynanır ve onay pencereleri `Scripts/Game/HudMenus.cs`.
+- **Ayarlar:** `Scripts/Game/GameSettings.cs`. Müzik ve efekt sesi, oyun hızı, ekran sarsıntısı `PlayerPrefs` ile saklanır. Tam ekran ve çözünürlüğü Unity kendisi saklar.
+- **Düğme sesi:** `Resources/Sounds/click` klasörüne kayıt konunca menü düğmeleri çalar.
 
 ## Kontroller
 
@@ -24,6 +27,7 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 | Boşluk | Turu geç |
 | R | Geri Çağır (kartı alındıysa) |
 | 1, 2, 3 | Kart seç |
+| Esc | Duraklat; menüdeyken geri |
 | F1–F7 | İlgili odadan başla (yalnızca editör ve geliştirme build'i) |
 
 ## Takım
@@ -45,6 +49,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
+| Menüler ve ayarlar | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; Duygu'nun isteği ve yönlendirmesiyle |
 | Oda yerleşimi ve ışık | Claude Code | Hazır paketin parçaları takımın verdiği referansa göre yerleştirildi |
 | Geçici görsel ve ses | Claude Code | Prototipteki karakterler ve ses efektleri kodla üretildi; takımın çizimleri ve hazır seslerle değiştiriliyor |
 

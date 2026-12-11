@@ -7,8 +7,8 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    /// <summary>Tüm arayüz. Kodla kurulur.</summary>
-    public class HudView : MonoBehaviour
+    /// <summary>Tüm arayüz. Kodla kurulur. Menüler HudMenus.cs içinde.</summary>
+    public partial class HudView : MonoBehaviour
     {
         static readonly Color Panel = new Color(.07f, .05f, .11f, .88f);
         static readonly Color Ink = new Color(.94f, .91f, .86f);
@@ -27,6 +27,7 @@ namespace Shadowbound
         public Font Font => font;
         public event Action PassClicked;
         public event Action RecallClicked;
+        public event Action PauseClicked;
 
         public void Build()
         {
@@ -59,7 +60,9 @@ namespace Shadowbound
             recallButton = MakeButton(battle, "Geri Çağır  [R]", new Vector2(1, 0), new Vector2(-40, 126), new Vector2(330, 72), () => RecallClicked?.Invoke());
             recallText = recallButton.GetComponentInChildren<Text>();
 
-            tooltip = Box("Bilgi", battle, new Vector2(1, 1), new Vector2(-40, -40), new Vector2(430, 190));
+            MakeButton(battle, "Menü  [Esc]", new Vector2(1, 1), new Vector2(-40, -40), new Vector2(230, 64), () => PauseClicked?.Invoke());
+
+            tooltip = Box("Bilgi", battle, new Vector2(1, 1), new Vector2(-40, -124), new Vector2(430, 190));
             tooltipText = Label(tooltip, "", 24, TextAnchor.UpperLeft, TopLeft, new Vector2(20, -16), new Vector2(390, 160));
 
             RectTransform banner = Box("Afiş", root, Center, Vector2.zero, new Vector2(2600, 190));
@@ -68,6 +71,7 @@ namespace Shadowbound
             bannerGroup.alpha = 0;
             bannerGroup.blocksRaycasts = false;
 
+            BuildMenuRoot();
             ShowBattle(false);
         }
 
@@ -127,12 +131,15 @@ namespace Shadowbound
 
         // ---------- Tam ekran pencereler ----------
 
-        public void ShowMessage(string title, string body, string button, Action onClick)
+        /// <summary>İkinci düğme verilirse iki düğme yan yana durur.</summary>
+        public void ShowMessage(string title, string body, string button, Action onClick, string button2 = null, Action onClick2 = null)
         {
             RectTransform panel = OpenOverlay();
             Label(panel, title, 92, TextAnchor.MiddleCenter, Center, new Vector2(0, 250), new Vector2(1500, 130));
             Label(panel, body, 34, TextAnchor.MiddleCenter, Center, new Vector2(0, 30), new Vector2(1240, 320));
-            MakeButton(panel, button, Center, new Vector2(0, -230), new Vector2(400, 92), onClick);
+            bool two = button2 != null;
+            MakeButton(panel, button, Center, new Vector2(two ? -220 : 0, -230), new Vector2(400, 92), onClick);
+            if (two) MakeButton(panel, button2, Center, new Vector2(220, -230), new Vector2(400, 92), onClick2);
         }
 
         public void ShowCards(List<CardDef> offer, Action<int> onPick)
@@ -163,6 +170,9 @@ namespace Shadowbound
             RectTransform panel = Rect("Pencere", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             panel.gameObject.AddComponent<Image>().color = new Color(.03f, .02f, .06f, .84f);
             overlay = panel.gameObject;
+            // Menüler her zaman pencerelerin üstünde kalır; menü açıkken açılan pencere menü kapanınca görünür.
+            menuRoot.SetAsLastSibling();
+            overlay.SetActive(!MenuOpen);
             return panel;
         }
 
@@ -232,7 +242,11 @@ namespace Shadowbound
             colors.selectedColor = colors.normalColor;
             colors.disabledColor = new Color(.14f, .12f, .17f, .7f);
             button.colors = colors;
-            button.onClick.AddListener(() => onClick());
+            button.onClick.AddListener(() =>
+            {
+                Clicked?.Invoke();
+                onClick();
+            });
             if (text.Length > 0) Label(rect, text, 30, TextAnchor.MiddleCenter, Center, Vector2.zero, size);
             return button;
         }
