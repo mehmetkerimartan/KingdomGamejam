@@ -23,6 +23,7 @@ namespace Shadowbound
         RunState run;
         Battle battle;
         ShadowView shadow;
+        Fx fx;
         Vector3 cameraHome;
         Vector2Int? hovered;
         List<GameEvent> pendingEvents;
@@ -39,6 +40,7 @@ namespace Shadowbound
         {
             cameraHome = view.transform.position;
             hud.Build();
+            fx = Fx.Create(view, hud.Font);
             hud.PassClicked += RequestPass;
             hud.RecallClicked += RequestRecall;
             board.BuildRoom(config.rooms[0].zone, 0);
@@ -86,6 +88,7 @@ namespace Shadowbound
             view.transform.position = cameraHome;
             units.Clear();
             board.BuildRoom(room.zone, config.rooms.Take(RoomIndex).Count(r => r.zone == room.zone));
+            fx.SetZone(room.zone);
             music.EnterRoom(room);
             battle = new Battle(config, run, room.enemies, rng);
             AddUnit(battle.Knight);
@@ -246,7 +249,9 @@ namespace Shadowbound
         void LateUpdate()
         {
             if (battle == null || shadow == null || !units.TryGetValue(battle.Knight, out UnitView knight) || knight == null) return;
-            board.DrawBond(knight.Chest, shadow.transform.position, battle.IsAligned(battle.Shadow));
+            bool aligned = battle.IsAligned(battle.Shadow);
+            board.DrawBond(knight.Chest, shadow.transform.position, aligned);
+            fx.BondFlow(knight.Chest, shadow.transform.position + Vector3.up * .08f, aligned && AwaitingMove);
         }
 
         // ---------- Olayları oynatma ----------
@@ -271,6 +276,8 @@ namespace Shadowbound
                 case GameEventType.BondCut:
                     sfx.Play(Sound.Cut);
                     board.FlashBond();
+                    fx.Slash(units[battle.Knight].Chest, shadow.transform.position + Vector3.up * .08f);
+                    fx.HitStop(.05f + .02f * e.Amount);
                     StartCoroutine(Shake(.1f + .05f * e.Amount));
                     yield return new WaitForSeconds(.08f);
                     break;
@@ -282,6 +289,7 @@ namespace Shadowbound
                 case GameEventType.KnightRecalled:
                     board.HideKnightPlan();
                     sfx.Play(Sound.Move);
+                    fx.Trail(units[e.Unit].Chest, ViewUtil.World(e.To) + Vector3.up * .55f);
                     yield return units[e.Unit].Hop(e.To, .1f, .16f);
                     break;
                 case GameEventType.KnightAttacked:
@@ -299,22 +307,31 @@ namespace Shadowbound
                     break;
                 case GameEventType.EnemyLeaped:
                     yield return units[e.Unit].Hop(e.To, 1.6f, .38f);
+                    fx.Shockwave(ViewUtil.World(e.To));
                     sfx.Play(Sound.Hurt);
                     StartCoroutine(Shake(.2f));
                     break;
                 case GameEventType.EnemyHealed:
                     sfx.Play(Sound.Soul);
-                    if (units.TryGetValue(e.Target, out UnitView healed)) healed.SetHp(e.HpAfter);
+                    if (units.TryGetValue(e.Target, out UnitView healed))
+                    {
+                        int amount = e.HpAfter - healed.Hp;
+                        fx.Heal(healed.Chest);
+                        if (amount > 0) fx.ShowNumber(healed.Chest + Vector3.up * .35f, "+" + amount, ViewUtil.HealGreen);
+                        healed.SetHp(e.HpAfter);
+                    }
                     yield return new WaitForSeconds(.2f);
                     break;
                 case GameEventType.EnemySummoned:
                     sfx.Play(Sound.Die);
+                    fx.Summon(ViewUtil.World(e.To));
                     AddUnit(e.Unit);
                     yield return new WaitForSeconds(.15f);
                     break;
                 case GameEventType.UnitDamaged:
                     units[e.Unit].SetHp(e.HpAfter);
                     StartCoroutine(units[e.Unit].Flinch());
+                    fx.Damage(units[e.Unit].Chest, e.Amount, e.Unit == battle.Knight);
                     if (e.Unit == battle.Knight)
                     {
                         sfx.Play(Sound.Hurt);
@@ -327,6 +344,7 @@ namespace Shadowbound
                     sfx.Play(Sound.Die);
                     UnitView dead = units[e.Unit];
                     units.Remove(e.Unit);
+                    fx.Burst(dead.Chest, dead.transform.position);
                     dead.StopAllCoroutines();
                     dead.StartCoroutine(dead.Melt());
                     board.AddSoul(e.To);
@@ -335,6 +353,7 @@ namespace Shadowbound
                     break;
                 case GameEventType.SoulAbsorbed:
                     yield return board.FlySoul(e.To, shadow.transform);
+                    fx.SoulPop(shadow.transform.position + Vector3.up * .2f);
                     sfx.Play(Sound.Soul);
                     hud.SetXp(run.Xp, run.XpNeeded);
                     break;

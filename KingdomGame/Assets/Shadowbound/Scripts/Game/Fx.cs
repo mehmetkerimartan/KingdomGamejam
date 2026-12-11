@@ -1,0 +1,672 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Shadowbound
+{
+    /// <summary>
+    /// Stilize, çizgi film tarzı efektler: keskin kenarlı şekiller, beyaz çekirdekli parıltılar,
+    /// küçülerek kaybolan parçacıklar ve darbe anında zemini aydınlatan kısa ışıklar.
+    /// Sahneye bağlı değildir; GameDirector oyun başında oluşturur.
+    /// </summary>
+    public class Fx : MonoBehaviour
+    {
+        const float HitStopScale = .02f;
+        const float SlashMemory = .6f;
+        const int GroundOrder = -2;
+        const int ParticleOrder = 25;
+        const int NumberOrder = 40;
+        const int ScreenOrder = 100;
+        const int MaxLights = 6;
+
+        static readonly Color Violet = ViewUtil.Violet;
+        static readonly Color SoulCore = new Color(.93f, .82f, 1f);
+        static readonly Color Smoke = new Color(.17f, .09f, .25f);
+        static readonly Color Scorch = new Color(.05f, .02f, .08f, .75f);
+        static readonly Color DustColor = new Color(.64f, .56f, .47f);
+        static readonly Color Outline = new Color(.08f, .03f, .1f);
+        static readonly Color DungeonAccent = new Color(1f, .72f, .3f);
+        static readonly Color GothicAccent = new Color(.45f, .95f, 1f);
+
+        enum Shape { Dot, Glow, Ring, Star, Crescent, Shard, Plus }
+
+        /// <summary>Boyutun ömür boyunca değişimi.</summary>
+        enum Curve
+        {
+            /// <summary>Başlangıçtan bitişe yumuşakça.</summary>
+            Grow,
+            /// <summary>Hızla şişer, bir süre durur, küçülüp kaybolur (duman, toz).</summary>
+            Puff,
+            /// <summary>Sıfırdan bir anda açılır, sonra bitiş boyutuna iner (parlama).</summary>
+            Flash
+        }
+
+        class Particle
+        {
+            public SpriteRenderer Sprite;
+            public Vector3 Velocity;
+            public float Gravity, Drag = 2f, Age, Life, Delay, StartSize, EndSize, Stretch, Aspect = 1f, Angle, Spin;
+            public Curve Curve;
+            public bool Flat, Fade;
+            public Color Color;
+        }
+
+        class Beam
+        {
+            public LineRenderer Line;
+            public float Age, Life, Width;
+        }
+
+        class Number
+        {
+            public TextMesh Text;
+            public TextMesh[] Outline;
+            public Vector3 Start;
+            public float Age, Scale;
+            public Color Color;
+        }
+
+        class Flash
+        {
+            public Light Light;
+            public float Age, Life, Intensity;
+        }
+
+        readonly List<Particle> particles = new List<Particle>();
+        readonly Stack<SpriteRenderer> pool = new Stack<SpriteRenderer>();
+        readonly List<Beam> beams = new List<Beam>();
+        readonly List<Number> numbers = new List<Number>();
+        readonly List<Flash> flashes = new List<Flash>();
+        readonly Stack<Light> lightPool = new Stack<Light>();
+        readonly Dictionary<Shape, Sprite> sprites = new Dictionary<Shape, Sprite>();
+
+        Camera view;
+        Font font;
+        Material additive, solid, beamMaterial;
+        SpriteRenderer screenEdge;
+        Color screenEdgeColor;
+        float screenEdgeAlpha;
+        Color accent = DungeonAccent;
+        float lastSlashTime = -10f;
+        Vector3 slashDir = Vector3.right;
+        float flowTimer;
+
+        public static Fx Create(Camera view, Font font)
+        {
+            var fx = new GameObject("Efektler").AddComponent<Fx>();
+            fx.view = view;
+            fx.font = font;
+            fx.Build();
+            return fx;
+        }
+
+        void Build()
+        {
+            Shader glow = Resources.Load<Shader>("Fx/FxAdditive");
+            if (glow == null) glow = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            additive = new Material(glow);
+            additive.SetFloat("_Intensity", 1.5f);
+            SpriteRenderer probe = ViewUtil.NewSprite("Sonda", transform, null, Color.white, 0);
+            solid = probe.sharedMaterial;
+            Destroy(probe.gameObject);
+            beamMaterial = new Material(additive) { mainTexture = BeamTexture() };
+
+            sprites[Shape.Dot] = MakeSprite(64, (x, y, r) => 1f - r);
+            sprites[Shape.Glow] = MakeSoftSprite(64, r => Mathf.Pow(Mathf.Clamp01(1f - r), 2f));
+            sprites[Shape.Ring] = MakeSprite(128, (x, y, r) => .11f - Mathf.Abs(r - .84f));
+            // p = .5 süper elips: dört köşeli yıldız.
+            sprites[Shape.Star] = MakeSprite(128, (x, y, r) => 1f - (Mathf.Sqrt(Mathf.Abs(x)) + Mathf.Sqrt(Mathf.Abs(y))));
+            // Büyük daireden kaydırılmış daire çıkınca kalın ortalı bir hilal kalır.
+            sprites[Shape.Crescent] = MakeSprite(128, (x, y, r) =>
+                Mathf.Min(.95f - r, new Vector2(x, y + .42f).magnitude - .86f));
+            sprites[Shape.Shard] = MakeSprite(64, (x, y, r) => 1f - (Mathf.Abs(x) + 2.4f * Mathf.Abs(y)));
+            sprites[Shape.Plus] = MakeSprite(64, (x, y, r) => Mathf.Max(
+                Mathf.Min(.3f - Mathf.Abs(x), .9f - Mathf.Abs(y)),
+                Mathf.Min(.3f - Mathf.Abs(y), .9f - Mathf.Abs(x))));
+
+            screenEdge = ViewUtil.NewSprite("Ekran kenarı", view.transform,
+                MakeSoftSprite(128, r => Mathf.SmoothStep(0f, 1f, (r - .6f) / .65f)), Color.clear, ScreenOrder);
+            screenEdge.sharedMaterial = solid;
+        }
+
+        // ---------- Oyunun kullandığı efektler ----------
+
+        /// <summary>Kıvılcım ve darbe ışıklarının vurgu rengi: zindanda sıcak altın, gotikte camgöbeği.</summary>
+        public void SetZone(Zone zone) => accent = zone == Zone.Gothic ? GothicAccent : DungeonAccent;
+
+        /// <summary>Bağ kesiği: şövalyeden gölgeye mor kenarlı beyaz bir ışın, kıvılcımlar ve mor ışık.</summary>
+        public void Slash(Vector3 from, Vector3 to)
+        {
+            lastSlashTime = Time.unscaledTime;
+            slashDir = to - from;
+            AddBeam(from, to, Violet, .7f, .24f);
+            AddBeam(from, to, Color.white, .12f, .14f);
+            for (int i = 0; i < 18; i++)
+            {
+                Color c = i % 4 == 0 ? Color.white : i % 4 == 3 ? accent : Violet;
+                Particle p = Spawn(Shape.Shard, true, Vector3.Lerp(from, to, Random.value), c,
+                    Random.Range(.1f, .16f), Random.Range(.22f, .38f));
+                p.Velocity = Random.insideUnitSphere * 5f + Vector3.up * 1.5f;
+                p.Gravity = 9f;
+                p.Drag = 2.5f;
+                p.Stretch = .35f;
+            }
+            LightFlash((from + to) * .5f + Vector3.up * .3f, Violet, 4.2f, 4.5f, .3f);
+        }
+
+        /// <summary>
+        /// Hasar: yıldız parlaması, kıvılcım, kısa ışık ve gölgeli sayı. Kesikten geliyorsa düşmanın
+        /// üstünde bir hilal izi de kalır; şövalye vurulursa ekran kenarları kızarır.
+        /// </summary>
+        public void Damage(Vector3 chest, int amount, bool knight)
+        {
+            Color main = knight ? ViewUtil.Danger : accent;
+            StarFlash(chest, knight ? new Color(1f, .75f, .7f) : Color.white, main, .9f + .2f * amount);
+            if (!knight && Time.unscaledTime - lastSlashTime < SlashMemory) CrescentCut(chest);
+            for (int i = 0; i < 8 + 3 * amount; i++)
+            {
+                Particle p = Spawn(Shape.Shard, true, chest, i % 2 == 0 ? main : Color.white,
+                    Random.Range(.08f, .13f), Random.Range(.2f, .35f));
+                p.Velocity = Random.insideUnitSphere * 4.5f + Vector3.up * 1.2f;
+                p.Gravity = 10f;
+                p.Stretch = .35f;
+            }
+            LightFlash(chest, main, 2.1f, 2.5f, .2f);
+            if (knight) ScreenEdge(ViewUtil.Danger, .4f);
+            Vector3 at = chest + Vector3.up * .4f + (knight ? view.transform.right * .55f : Vector3.zero);
+            ShowNumber(at, "-" + amount, knight ? new Color(1f, .42f, .36f) : ViewUtil.Gold, amount >= 3 ? 1.35f : 1f);
+        }
+
+        /// <summary>Ölüm: mor-beyaz parlama, düz renkli duman, yükselen ruh alevleri, yerde halka ve yanık izi.</summary>
+        public void Burst(Vector3 chest, Vector3 ground)
+        {
+            StarFlash(chest, SoulCore, Violet, 1.1f);
+            for (int i = 0; i < 9; i++)
+            {
+                Vector3 offset = Random.insideUnitSphere * .35f;
+                Particle p = Spawn(Shape.Dot, false, chest + offset + Vector3.down * .2f, Smoke, .15f, Random.Range(.5f, .8f));
+                p.EndSize = Random.Range(.45f, .7f);
+                p.Curve = Curve.Puff;
+                p.Velocity = offset * 2f + Vector3.up * Random.Range(.6f, 1.2f);
+                p.Drag = 3f;
+                p.Delay = Random.Range(0f, .08f);
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                // Üst üste binen toplanır parçacıklar beyaza döner; kısık mor rengini korur.
+                Particle p = Spawn(Shape.Dot, true, chest + Random.insideUnitSphere * .3f, i % 4 == 0 ? SoulCore : Dim(Violet),
+                    Random.Range(.1f, .18f), Random.Range(.5f, .9f));
+                Vector2 side = Random.insideUnitCircle;
+                p.Velocity = new Vector3(side.x, Random.Range(1.5f, 3f), side.y);
+                p.Gravity = -1.5f;
+                p.Delay = Random.Range(.05f, .2f);
+            }
+            Ring(ground, Violet, .4f, 2f, .4f);
+            Particle scorch = Spawn(Shape.Dot, false, ground, Scorch, .9f, 2.2f, flat: true);
+            scorch.EndSize = 1f;
+            scorch.Fade = true;
+            scorch.Sprite.sortingOrder = GroundOrder - 1;
+            LightFlash(chest, Violet, 3.6f, 3.5f, .45f);
+        }
+
+        /// <summary>At'ın inişi: kırmızı ve beyaz dalga, yıldız parlaması, toz bulutları, sıcak ışık.</summary>
+        public void Shockwave(Vector3 ground)
+        {
+            Ring(ground, ViewUtil.Danger, .5f, 3.6f, .45f);
+            Ring(ground, Color.white, .3f, 2.2f, .3f);
+            StarFlash(ground + Vector3.up * .3f, Color.white, accent, 1.6f);
+            for (int i = 0; i < 16; i++)
+            {
+                Vector2 dir = Random.insideUnitCircle.normalized;
+                Particle p = Spawn(Shape.Dot, false, ground + new Vector3(dir.x * .4f, .05f, dir.y * .4f), DustColor,
+                    .12f, Random.Range(.45f, .7f));
+                p.EndSize = Random.Range(.3f, .5f);
+                p.Curve = Curve.Puff;
+                p.Velocity = new Vector3(dir.x, .25f, dir.y) * Random.Range(2.5f, 4f);
+                p.Drag = 4f;
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                Particle p = Spawn(Shape.Shard, true, ground + Vector3.up * .1f, i % 2 == 0 ? accent : Color.white,
+                    Random.Range(.1f, .15f), Random.Range(.3f, .45f));
+                Vector2 dir = Random.insideUnitCircle;
+                p.Velocity = new Vector3(dir.x * 3f, Random.Range(3f, 5f), dir.y * 3f);
+                p.Gravity = 12f;
+                p.Stretch = .3f;
+            }
+            LightFlash(ground + Vector3.up * .5f, new Color(1f, .5f, .25f), 5.4f, 5f, .4f);
+        }
+
+        /// <summary>Vezir'in çağırması: daralan altın halka, ışık sütunu ve yükselen zerrecikler.</summary>
+        public void Summon(Vector3 ground)
+        {
+            Ring(ground, ViewUtil.Gold, 1.6f, .2f, .5f);
+            Ring(ground, Color.white, .2f, 1.3f, .3f).Delay = .3f;
+            Particle pillar = Spawn(Shape.Glow, true, ground + Vector3.up * 1f, Dim(ViewUtil.Gold), .6f, .55f);
+            pillar.Aspect = 4f;
+            pillar.Curve = Curve.Flash;
+            pillar.EndSize = .15f;
+            pillar.Drag = 0f;
+            for (int i = 0; i < 12; i++)
+            {
+                Vector2 at = Random.insideUnitCircle * .45f;
+                Particle p = Spawn(Shape.Dot, true, ground + new Vector3(at.x, .1f, at.y), i % 3 == 0 ? Color.white : ViewUtil.Gold,
+                    Random.Range(.07f, .12f), Random.Range(.5f, .8f));
+                p.Velocity = Vector3.up * Random.Range(1.2f, 2.4f);
+                p.Drag = 1f;
+                p.Delay = Random.Range(0f, .25f);
+            }
+            LightFlash(ground + Vector3.up * .6f, ViewUtil.Gold, 3.0f, 3f, .5f);
+        }
+
+        /// <summary>İyileşme: ayak altında yeşil halka, yükselen artılar ve yeşil ışık.</summary>
+        public void Heal(Vector3 chest)
+        {
+            Vector3 feet = chest + Vector3.down * .55f;
+            Ring(feet, ViewUtil.HealGreen, .3f, 1.3f, .45f);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 at = Random.insideUnitCircle * .4f;
+                Particle p = Spawn(Shape.Plus, true, chest + new Vector3(at.x, Random.Range(-.3f, .1f), at.y),
+                    i % 3 == 0 ? Color.white : ViewUtil.HealGreen, Random.Range(.18f, .26f), .7f);
+                p.Velocity = Vector3.up * Random.Range(.9f, 1.4f);
+                p.Drag = 1f;
+                p.Delay = i * .05f;
+                p.Curve = Curve.Flash;
+                p.EndSize = 0f;
+            }
+            LightFlash(chest, ViewUtil.HealGreen, 1.8f, 2.5f, .4f);
+        }
+
+        /// <summary>Geri Çağır: mor ışın ve şövalyenin geride bıraktığı silik izler.</summary>
+        public void Trail(Vector3 from, Vector3 to)
+        {
+            AddBeam(from, to, Violet, .5f, .3f);
+            AddBeam(from, to, Color.white, .15f, .2f);
+            for (int i = 0; i < 6; i++)
+            {
+                Particle p = Spawn(Shape.Dot, true, Vector3.Lerp(from, to, i / 6f), Violet, .4f, .3f);
+                p.Delay = i * .03f;
+                p.Drag = 0f;
+            }
+            LightFlash(to, Violet, 3.0f, 3.5f, .35f);
+        }
+
+        /// <summary>Gölge bir ruhu emdiğinde küçük bir parlama.</summary>
+        public void SoulPop(Vector3 pos)
+        {
+            StarFlash(pos, SoulCore, Violet, .6f);
+            for (int i = 0; i < 6; i++)
+            {
+                Particle p = Spawn(Shape.Dot, true, pos, Violet, .1f, .4f);
+                p.Velocity = Random.insideUnitSphere * 1.5f + Vector3.up * 1.5f;
+            }
+            LightFlash(pos, Violet, 1.8f, 2f, .25f);
+        }
+
+        /// <summary>Hizadayken bağ boyunca şövalyeden gölgeye akan mor kıvılcımlar. Her kare çağrılır.</summary>
+        public void BondFlow(Vector3 knight, Vector3 shadow, bool aligned)
+        {
+            if (!aligned)
+            {
+                flowTimer = 0f;
+                return;
+            }
+            flowTimer -= Time.deltaTime;
+            if (flowTimer > 0f) return;
+            flowTimer = .06f;
+            const float life = .5f;
+            Particle p = Spawn(Shape.Shard, true, knight, Random.value < .3f ? Color.white : Violet, .09f, life);
+            p.Velocity = (shadow - knight) / life;
+            p.Drag = 0f;
+            p.Stretch = .05f;
+            p.EndSize = .05f;
+        }
+
+        /// <summary>Karakterin üstünden zıplayarak yükselip sönen, koyu kenarlı sayı.</summary>
+        public void ShowNumber(Vector3 pos, string text, Color color, float scale = 1f)
+        {
+            var n = new Number
+            {
+                Start = pos + view.transform.right * Random.Range(-.12f, .12f),
+                Color = color,
+                Scale = scale,
+                Outline = new TextMesh[4]
+            };
+            for (int i = 0; i < n.Outline.Length; i++) n.Outline[i] = MakeText(text, NumberOrder);
+            n.Text = MakeText(text, NumberOrder + 1);
+            numbers.Add(n);
+        }
+
+        /// <summary>Kesik anında oyunu bir an dondurur; vuruş daha ağır hissettirir.</summary>
+        public void HitStop(float seconds)
+        {
+            if (!Mathf.Approximately(Time.timeScale, 1f)) return; // duraklatma menüsü açıksa dokunma
+            StartCoroutine(Freeze(seconds));
+        }
+
+        IEnumerator Freeze(float seconds)
+        {
+            Time.timeScale = HitStopScale;
+            yield return new WaitForSecondsRealtime(seconds);
+            Restore();
+        }
+
+        // Yarıda kesilirse oyun ağır çekimde kalmasın; duraklatma menüsünün 0'ına dokunma.
+        static void Restore()
+        {
+            if (Mathf.Approximately(Time.timeScale, HitStopScale)) Time.timeScale = 1f;
+        }
+
+        void OnDisable() => Restore();
+
+        // ---------- Yapı taşları ----------
+
+        void StarFlash(Vector3 pos, Color core, Color rim, float size)
+        {
+            Particle back = Spawn(Shape.Star, true, pos, rim, size * 1.3f, .18f);
+            back.Curve = Curve.Flash;
+            back.Angle = 45f + Random.Range(-15f, 15f);
+            back.Drag = 0f;
+            back.Sprite.sortingOrder = ParticleOrder + 1;
+            Particle front = Spawn(Shape.Star, true, pos, core, size, .14f);
+            front.Curve = Curve.Flash;
+            front.Angle = Random.Range(-15f, 15f);
+            front.Drag = 0f;
+            front.Sprite.sortingOrder = ParticleOrder + 2;
+        }
+
+        /// <summary>Düşmanın üstünde kesik yönünde mor kenarlı beyaz bir hilal.</summary>
+        void CrescentCut(Vector3 chest)
+        {
+            float angle = ScreenAngle(slashDir) + Random.Range(-15f, 15f);
+            Particle outer = Spawn(Shape.Crescent, true, chest, Violet, 1.25f, .22f);
+            outer.Angle = angle;
+            outer.Curve = Curve.Flash;
+            outer.EndSize = 1.55f;
+            outer.Fade = true;
+            outer.Drag = 0f;
+            outer.Sprite.sortingOrder = ParticleOrder + 3;
+            Particle inner = Spawn(Shape.Crescent, true, chest, Color.white, .9f, .16f);
+            inner.Angle = angle;
+            inner.Curve = Curve.Flash;
+            inner.EndSize = 1.1f;
+            inner.Fade = true;
+            inner.Drag = 0f;
+            inner.Sprite.sortingOrder = ParticleOrder + 4;
+        }
+
+        Particle Ring(Vector3 ground, Color color, float from, float to, float life)
+        {
+            // Toplanır çizildiği için tam renk bloom'da beyaza döner; kısık ton rengini korur.
+            Particle p = Spawn(Shape.Ring, true, ground, Dim(color), from, life, flat: true);
+            p.EndSize = to;
+            p.Fade = true;
+            p.Drag = 0f;
+            return p;
+        }
+
+        static Color Dim(Color c) => new Color(c.r * .55f, c.g * .55f, c.b * .55f, c.a);
+
+        float ScreenAngle(Vector3 dir) =>
+            Mathf.Atan2(Vector3.Dot(dir, view.transform.up), Vector3.Dot(dir, view.transform.right)) * Mathf.Rad2Deg;
+
+        void ScreenEdge(Color color, float alpha)
+        {
+            screenEdgeColor = color;
+            screenEdgeAlpha = Mathf.Max(screenEdgeAlpha, alpha);
+        }
+
+        Particle Spawn(Shape shape, bool glow, Vector3 pos, Color color, float size, float life, bool flat = false)
+        {
+            SpriteRenderer r = pool.Count > 0 ? pool.Pop() : ViewUtil.NewSprite("Parçacık", transform, null, Color.white, 0);
+            r.sprite = sprites[shape];
+            r.sharedMaterial = glow ? additive : solid;
+            r.sortingOrder = flat ? GroundOrder : ParticleOrder;
+            r.color = Color.clear;
+            r.transform.position = flat ? pos + Vector3.up * .04f : pos;
+            r.gameObject.SetActive(true);
+            var p = new Particle { Sprite = r, Color = color, StartSize = size, Life = life, Flat = flat };
+            particles.Add(p);
+            return p;
+        }
+
+        void AddBeam(Vector3 from, Vector3 to, Color color, float width, float life)
+        {
+            var line = new GameObject("Işın").AddComponent<LineRenderer>();
+            line.transform.SetParent(transform, false);
+            line.sharedMaterial = beamMaterial;
+            line.positionCount = 2;
+            line.numCapVertices = 6;
+            line.sortingOrder = ParticleOrder + (color == Color.white ? 6 : 5);
+            line.SetPosition(0, from);
+            line.SetPosition(1, to);
+            line.startColor = line.endColor = color;
+            line.widthMultiplier = width;
+            beams.Add(new Beam { Line = line, Life = life, Width = width });
+        }
+
+        void LightFlash(Vector3 pos, Color color, float intensity, float range, float life)
+        {
+            if (flashes.Count >= MaxLights) return;
+            Light light = lightPool.Count > 0 ? lightPool.Pop() : NewLight();
+            light.transform.position = pos;
+            light.color = color;
+            light.range = range;
+            light.intensity = intensity;
+            light.enabled = true;
+            flashes.Add(new Flash { Light = light, Life = life, Intensity = intensity });
+        }
+
+        Light NewLight()
+        {
+            var light = new GameObject("Darbe ışığı").AddComponent<Light>();
+            light.transform.SetParent(transform, false);
+            light.type = LightType.Point;
+            light.shadows = LightShadows.None;
+            return light;
+        }
+
+        TextMesh MakeText(string text, int order)
+        {
+            var label = new GameObject("Sayı").AddComponent<TextMesh>();
+            label.transform.SetParent(transform, false);
+            label.font = font;
+            label.fontSize = 80;
+            label.characterSize = .1f;
+            label.fontStyle = FontStyle.Bold;
+            label.anchor = TextAnchor.MiddleCenter;
+            label.text = text;
+            label.color = Color.clear;
+            var r = label.GetComponent<MeshRenderer>();
+            r.sharedMaterial = font.material;
+            r.sortingOrder = order;
+            return label;
+        }
+
+        // ---------- Her kare ----------
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            Quaternion facing = view.transform.rotation;
+            Vector3 right = view.transform.right, up = view.transform.up;
+
+            for (int i = particles.Count - 1; i >= 0; i--)
+            {
+                Particle p = particles[i];
+                p.Age += dt;
+                if (p.Age < p.Delay) continue;
+                float t = (p.Age - p.Delay) / p.Life;
+                if (t >= 1f)
+                {
+                    p.Sprite.gameObject.SetActive(false);
+                    pool.Push(p.Sprite);
+                    particles.RemoveAt(i);
+                    continue;
+                }
+                p.Velocity += Vector3.down * (p.Gravity * dt);
+                p.Velocity *= Mathf.Exp(-p.Drag * dt);
+                p.Sprite.transform.position += p.Velocity * dt;
+                p.Angle += p.Spin * dt;
+
+                float size = SizeAt(p, t);
+                if (p.Flat)
+                {
+                    p.Sprite.transform.rotation = Quaternion.Euler(90f, 0f, 0f) * Quaternion.Euler(0f, 0f, p.Angle);
+                    p.Sprite.transform.localScale = new Vector3(size, size, 1f);
+                }
+                else
+                {
+                    float angle = p.Angle;
+                    var scale = new Vector3(size, size * p.Aspect, 1f);
+                    if (p.Stretch > 0f)
+                    {
+                        float x = Vector3.Dot(p.Velocity, right), y = Vector3.Dot(p.Velocity, up);
+                        angle = Mathf.Atan2(y, x) * Mathf.Rad2Deg;
+                        scale = new Vector3(size * (1f + Mathf.Sqrt(x * x + y * y) * p.Stretch), size * .55f, 1f);
+                    }
+                    p.Sprite.transform.rotation = facing * Quaternion.Euler(0f, 0f, angle);
+                    p.Sprite.transform.localScale = scale;
+                }
+                p.Sprite.color = p.Color.WithAlpha(p.Fade ? p.Color.a * (1f - t * t) : p.Color.a);
+            }
+
+            for (int i = beams.Count - 1; i >= 0; i--)
+            {
+                Beam b = beams[i];
+                b.Age += dt;
+                float t = b.Age / b.Life;
+                if (t >= 1f)
+                {
+                    Destroy(b.Line.gameObject);
+                    beams.RemoveAt(i);
+                    continue;
+                }
+                b.Line.widthMultiplier = b.Width * (1f - t * t);
+            }
+
+            for (int i = flashes.Count - 1; i >= 0; i--)
+            {
+                Flash f = flashes[i];
+                f.Age += dt;
+                float t = f.Age / f.Life;
+                if (t >= 1f)
+                {
+                    f.Light.enabled = false;
+                    lightPool.Push(f.Light);
+                    flashes.RemoveAt(i);
+                    continue;
+                }
+                f.Light.intensity = f.Intensity * (1f - t) * (1f - t);
+            }
+
+            UpdateNumbers(dt, facing, right, up);
+            UpdateScreenEdge();
+        }
+
+        static float SizeAt(Particle p, float t)
+        {
+            switch (p.Curve)
+            {
+                case Curve.Puff:
+                    float grown = Mathf.Lerp(p.StartSize, p.EndSize, ViewUtil.EaseOut(Mathf.Min(1f, t * 2.5f)));
+                    float shrink = t < .55f ? 1f : 1f - Mathf.Pow((t - .55f) / .45f, 2f);
+                    return grown * shrink;
+                case Curve.Flash:
+                    return t < .2f ? p.StartSize * ViewUtil.EaseOut(t / .2f) : Mathf.Lerp(p.StartSize, p.EndSize, (t - .2f) / .8f);
+                default:
+                    return Mathf.Lerp(p.StartSize, p.EndSize, ViewUtil.EaseOut(t));
+            }
+        }
+
+        void UpdateNumbers(float dt, Quaternion facing, Vector3 right, Vector3 up)
+        {
+            const float life = .85f;
+            for (int i = numbers.Count - 1; i >= 0; i--)
+            {
+                Number n = numbers[i];
+                n.Age += dt;
+                float t = n.Age / life;
+                if (t >= 1f)
+                {
+                    Destroy(n.Text.gameObject);
+                    foreach (TextMesh o in n.Outline) Destroy(o.gameObject);
+                    numbers.RemoveAt(i);
+                    continue;
+                }
+                float pop = t < .12f ? Mathf.Lerp(1.7f, 1f, t / .12f) : 1f;
+                float alpha = t < .65f ? 1f : 1f - (t - .65f) / .35f;
+                Vector3 center = n.Start + Vector3.up * (ViewUtil.EaseOut(t) * .6f);
+                Vector3 scale = Vector3.one * (n.Scale * pop);
+                float edge = .035f * n.Scale * pop;
+                Place(n.Text, center, facing, scale, n.Color.WithAlpha(alpha));
+                for (int k = 0; k < n.Outline.Length; k++)
+                {
+                    Vector3 offset = ((k & 1) == 0 ? right : -right) * edge + (k < 2 ? up : -up) * edge;
+                    Place(n.Outline[k], center + offset, facing, scale, Outline.WithAlpha(alpha));
+                }
+            }
+        }
+
+        static void Place(TextMesh text, Vector3 pos, Quaternion facing, Vector3 scale, Color color)
+        {
+            text.transform.SetPositionAndRotation(pos, facing);
+            text.transform.localScale = scale;
+            text.color = color;
+        }
+
+        void UpdateScreenEdge()
+        {
+            // Oyun zamanıyla söner: vuruş donmasında kızıllık bir an asılı kalır.
+            screenEdgeAlpha = Mathf.MoveTowards(screenEdgeAlpha, 0f, Time.deltaTime * 1.4f);
+            screenEdge.enabled = screenEdgeAlpha > 0f;
+            if (!screenEdge.enabled) return;
+            float distance = view.nearClipPlane + .02f;
+            float height = view.orthographic
+                ? view.orthographicSize * 2f
+                : 2f * distance * Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
+            screenEdge.transform.localPosition = Vector3.forward * distance;
+            screenEdge.transform.localRotation = Quaternion.identity;
+            screenEdge.transform.localScale = new Vector3(height * view.aspect * 1.05f, height * 1.05f, 1f);
+            screenEdge.color = screenEdgeColor.WithAlpha(screenEdgeAlpha);
+        }
+
+        // ---------- Doku üretimi ----------
+
+        /// <summary>Keskin kenarlı şekil: işaretli mesafe pozitifse içeride; kenar bir iki piksel yumuşatılır.</summary>
+        static Sprite MakeSprite(int size, System.Func<float, float, float, float> inside) =>
+            Build(size, (x, y, r) => Mathf.Clamp01(inside(x, y, r) * size * .5f + .5f));
+
+        static Sprite MakeSoftSprite(int size, System.Func<float, float> alphaByRadius) =>
+            Build(size, (x, y, r) => alphaByRadius(r));
+
+        static Sprite Build(int size, System.Func<float, float, float, float> alpha)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int py = 0; py < size; py++)
+                for (int px = 0; px < size; px++)
+                {
+                    float x = (px + .5f) / size * 2f - 1f, y = (py + .5f) / size * 2f - 1f;
+                    tex.SetPixel(px, py, new Color(1f, 1f, 1f, alpha(x, y, Mathf.Sqrt(x * x + y * y))));
+                }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * .5f, size);
+        }
+
+        /// <summary>Işın dokusu: enine keskin kenarlı bir bant.</summary>
+        static Texture2D BeamTexture()
+        {
+            const int height = 32;
+            var tex = new Texture2D(4, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int py = 0; py < height; py++)
+            {
+                float v = (py + .5f) / height * 2f - 1f;
+                float a = Mathf.Clamp01((.8f - Mathf.Abs(v)) * height * .5f + .5f);
+                for (int px = 0; px < 4; px++) tex.SetPixel(px, py, new Color(1f, 1f, 1f, a));
+            }
+            tex.Apply();
+            return tex;
+        }
+    }
+}

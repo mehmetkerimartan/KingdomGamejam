@@ -21,6 +21,8 @@ namespace Shadowbound
         float barWidth;
 
         public Unit Unit { get; private set; }
+        /// <summary>Gösterilen can; iyileşme miktarını hesaplamak için.</summary>
+        public int Hp { get; private set; }
         public Vector3 Chest => transform.position + Vector3.up * 0.55f;
 
         public static UnitView Create(Unit unit, Transform parent, Font font)
@@ -107,6 +109,7 @@ namespace Shadowbound
 
         public void SetHp(int hp)
         {
+            Hp = hp;
             Color full = Unit.Kind == UnitKind.Knight ? new Color(.45f, .85f, 1f) : new Color(.95f, .3f, .25f);
             for (int i = 0; i < pips.Count; i++) pips[i].color = i < hp ? full : new Color(.2f, .18f, .2f);
             if (bar == null) return;
