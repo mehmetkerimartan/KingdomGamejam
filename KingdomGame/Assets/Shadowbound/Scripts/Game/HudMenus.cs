@@ -186,13 +186,18 @@ namespace Shadowbound
 
         RectTransform PushPage(string label, Color shade)
         {
-            if (pages.Count > 0) pages[pages.Count - 1].SetActive(false);
+            bool covered = pages.Count > 0;
+            if (covered) pages[pages.Count - 1].SetActive(false);
             if (overlay != null) overlay.SetActive(false);
             HideBanner();
             RectTransform page = Rect(label, menuRoot, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            page.gameObject.AddComponent<Image>().color = shade;
+            var back = page.gameObject.AddComponent<Image>();
+            back.color = shade;
+            RectTransform content = Rect("İçerik", page, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            // Sayfadan sayfaya geçerken karartma zaten ekranda; yalnızca ilk açılışta o da solarak gelir.
+            page.gameObject.AddComponent<PageFade>().Init(content.gameObject.AddComponent<CanvasGroup>(), covered ? null : back);
             pages.Add(page.gameObject);
-            return page;
+            return content;
         }
 
         void ButtonColumn(Transform page, List<(string text, Action onClick)> items, float top)
@@ -289,6 +294,51 @@ namespace Shadowbound
 #else
             Application.Quit();
 #endif
+        }
+    }
+
+    // Sayfa her açıldığında (geri dönünce de) solarak ve hafifçe küçülerek yerine oturur.
+    public class PageFade : MonoBehaviour
+    {
+        const float Duration = .2f;
+        CanvasGroup group;
+        Image shade;
+        float shadeAlpha, time = Duration;
+
+        public void Init(CanvasGroup content, Image back)
+        {
+            group = content;
+            shade = back;
+            if (shade != null) shadeAlpha = shade.color.a;
+            OnEnable();
+        }
+
+        void OnEnable()
+        {
+            time = 0;
+            Apply(0);
+        }
+
+        void Update()
+        {
+            if (time >= Duration) return;
+            time += Time.unscaledDeltaTime;
+            Apply(Mathf.Clamp01(time / Duration));
+            if (time >= Duration) shade = null;
+        }
+
+        void Apply(float t)
+        {
+            if (group == null) return;
+            float k = 1 - (1 - t) * (1 - t) * (1 - t);
+            group.alpha = k;
+            group.transform.localScale = Vector3.one * (1.03f - .03f * k);
+            if (shade != null)
+            {
+                Color c = shade.color;
+                c.a = shadeAlpha * k;
+                shade.color = c;
+            }
         }
     }
 }

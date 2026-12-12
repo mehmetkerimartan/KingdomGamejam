@@ -168,6 +168,7 @@ namespace Shadowbound
             CloseOverlay();
             RectTransform panel = Rect("Pencere", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             panel.gameObject.AddComponent<Image>().color = new Color(.03f, .02f, .06f, .84f);
+            panel.gameObject.AddComponent<PageFade>().Init(panel.gameObject.AddComponent<CanvasGroup>(), null);
             overlay = panel.gameObject;
             menuRoot.SetAsLastSibling();
             overlay.SetActive(!MenuOpen);

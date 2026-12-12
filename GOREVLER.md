@@ -61,7 +61,7 @@ Dosyalar: `HudView.cs`, `HudHand.cs`, `HudMenus.cs`, `GameSettings.cs`, `Prefabs
 2. **Mana göstergesi** panelin üstünde.
 3. ~~Berke'nin çağıracağı metot ve olay, önce boş haliyle pushla: `SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana)` ve `AbilityClicked(int index)`.~~ **Yapıldı.**
 4. **Arayüzün görünüşü.** Düz renk kutular gidecek: hazır bir fantastik arayüz paketi ve Türkçe harfleri tam bir font. Menü, duraklatma, ayarlar, nasıl oynanır, kart seçimi ve bitiş ekranlarının hepsi aynı stilde olsun.
-5. Düğmeye basınca açılan sayfalar birden belirmesin, kısa bir geçişle gelsin.
+5. ~~Düğmeye basınca açılan sayfalar birden belirmesin, kısa bir geçişle gelsin.~~ **Yapıldı.** Menü sayfaları, kart seçme ve bitiş pencereleri 0,2 saniyede solarak ve hafifçe küçülerek açılıyor; oyun duraklatılmışken de çalışır.
 6. ~~Nasıl oynanır sayfasını ve ilk odadaki ipuçlarını yeni kurala göre yaz.~~ **Yapıldı.** Sayfa yeni kuralı, üç kartı, kare renklerini ve tuşları anlatıyor. İlk odadaki ipucu `GameDirector.cs`'teki `Tutorial` metninde, Berke zaten yeni kurala göre yazmış.
 7. **Mehmet'ten: arayüzün hepsini temaya uydur.** Oyun karanlık bir zindan ve gotik katedralde geçiyor; oyuncu şövalyenin siyah gölgesi, düşmanlar soluk kırmızı gölgeli. Arayüz de bu havada olsun: koyu taş ya da eski metal çerçeveler, mor gölge vurguları, okunaklı fantastik bir başlık fontu. Üst bilgi kutuları (can, XP, oda adı), Menü ve Turu geç düğmeleri, ipucu yazısı, düşman bilgi kutusu, kart seçimi ve bütün menüler aynı stilde olsun. Ekranın ortasını, yani tahtayı kapatmasın. Kamera artık daha yakın; ekran görüntüsü almak için oyunu açman yeterli.
 
