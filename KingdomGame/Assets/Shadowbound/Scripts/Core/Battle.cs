@@ -472,7 +472,9 @@ namespace Shadowbound
             List<Vector2Int> tiles = BondTiles(Shadow);
             foreach (Unit enemy in Enemies)
                 if (!tiles.Contains(enemy.Pos)) enemy.BondMarked = false;
-            List<Unit> victims = Enemies.Where(e => tiles.Contains(e.Pos) && !(onlyNew && e.BondMarked)).ToList();
+            // Şövalyeden gölgeye doğru sıralı: kesik bağ boyunca ilerliyormuş gibi tek tek oynatılır.
+            List<Unit> victims = Enemies.Where(e => tiles.Contains(e.Pos) && !(onlyNew && e.BondMarked))
+                .OrderBy(e => (e.Pos - Knight.Pos).sqrMagnitude).ToList();
             if (victims.Count == 0) return 0;
             events.Add(new GameEvent { Type = GameEventType.BondCut, From = Knight.Pos, To = Shadow, Amount = victims.Count });
             int kills = 0;

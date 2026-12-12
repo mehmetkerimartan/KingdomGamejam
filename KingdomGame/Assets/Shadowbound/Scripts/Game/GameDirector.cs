@@ -26,6 +26,7 @@ namespace Shadowbound
         Fx fx;
         TurnTrack track;
         WallFade walls;
+        int hitStreak;
         Quaternion baseView;
         float viewYaw, turnFrom, turnTo, turnTime = -1;
         readonly List<SpriteRenderer> stepMarks = new List<SpriteRenderer>();
@@ -627,12 +628,14 @@ namespace Shadowbound
                     yield return shadow.Retract(e.To);
                     break;
                 case GameEventType.BondCut:
+                    // Kesik sesi önden gider; her vurulan kendi darbesini, duraksamasını ve sarsıntısını ayrıca alır.
+                    hitStreak = 0;
                     sfx.Play(Sound.Cut);
                     board.FlashBond();
                     fx.Slash(units[battle.Knight].Chest, shadow.transform.position + Vector3.up * .08f);
-                    fx.HitStop(.05f + .02f * e.Amount);
-                    StartCoroutine(Shake(.1f + .05f * e.Amount));
-                    yield return new WaitForSeconds(.08f);
+                    fx.HitStop(.03f);
+                    StartCoroutine(Shake(.08f));
+                    yield return new WaitForSeconds(.06f);
                     break;
                 case GameEventType.KnightMoved:
                     board.HideKnightPlan();
@@ -711,17 +714,38 @@ namespace Shadowbound
                     yield return new WaitForSeconds(.15f);
                     break;
                 case GameEventType.UnitDamaged:
-                    units[e.Unit].SetHp(e.HpAfter);
-                    units[e.Unit].StartCoroutine(units[e.Unit].Flinch());
-                    fx.Damage(units[e.Unit].Chest, e.Amount, e.Unit == battle.Knight);
-                    if (e.Unit == battle.Knight)
+                {
+                    UnitView hit = units[e.Unit];
+                    bool knight = e.Unit == battle.Knight;
+                    bool kill = !knight && e.HpAfter <= 0;
+                    hit.SetHp(e.HpAfter);
+                    hit.StartCoroutine(hit.Flinch());
+                    fx.WhiteFlash(hit, kill ? .24f : .16f);
+                    fx.Damage(hit.Chest, e.Amount, knight, kill);
+                    if (knight)
                     {
                         sfx.Play(Sound.Hurt);
                         hud.SetHp(e.HpAfter, run.MaxHp);
-                        StartCoroutine(Shake(.14f));
+                        fx.HitStop(.06f);
+                        StartCoroutine(Shake(.16f));
+                        yield return new WaitForSeconds(.1f);
+                        break;
                     }
-                    yield return new WaitForSeconds(.1f);
+                    // Art arda vurulanlarda darbe sesi her seferinde biraz tizleşir.
+                    sfx.Play(Sound.Hit, (kill ? .8f : 1f) + .07f * hitStreak, kill ? 1f : .8f);
+                    hitStreak++;
+                    fx.HitStop(kill ? .1f : .06f);
+                    StartCoroutine(Shake(kill ? .16f : .09f));
+                    // Sağ kalan yerine dönmeden sıradaki olay başlamaz; yoksa yürüyüşü geri tepmeyle çakışır.
+                    IEnumerator knock = Knockback(hit, hit.transform.position - units[battle.Knight].transform.position, kill);
+                    if (kill)
+                    {
+                        StartCoroutine(knock);
+                        yield return new WaitForSeconds(.1f);
+                    }
+                    else yield return knock;
                     break;
+                }
                 case GameEventType.UnitDied:
                     sfx.Play(Sound.Die);
                     UnitView dead = units[e.Unit];
@@ -788,6 +812,22 @@ namespace Shadowbound
         {
             board.ShowIntents(battle.Enemies);
             foreach (Unit enemy in battle.Enemies) units[enemy].ShowIntent(enemy.Intent.Type);
+        }
+
+        // Vurulan kesikten geriye savrulur ve yerine döner; ölürken geri dönmez, eriyerek kaybolur.
+        IEnumerator Knockback(UnitView unit, Vector3 away, bool kill)
+        {
+            away.y = 0;
+            if (away.sqrMagnitude < .001f) away = -view.transform.forward;
+            Transform body = unit.transform;
+            Vector3 start = body.position;
+            Vector3 push = away.normalized * (kill ? .32f : .2f);
+            yield return ViewUtil.Tween(kill ? .12f : .22f, t =>
+            {
+                if (body == null) return;
+                float k = kill ? ViewUtil.EaseOut(t) : t < .3f ? ViewUtil.EaseOut(t / .3f) : 1f - Mathf.SmoothStep(0, 1, (t - .3f) / .7f);
+                body.position = start + push * k;
+            });
         }
 
         IEnumerator Shake(float strength)

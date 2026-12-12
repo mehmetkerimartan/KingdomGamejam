@@ -20,6 +20,7 @@ namespace Shadowbound
         // Gölge saldırılarının koyu çekirdeği; mor parıltının önünde düz renk çizilir.
         static readonly Color Ink = new Color(.07f, .02f, .12f);
         static readonly Color ShadowNumber = new Color(.82f, .64f, 1f);
+        static readonly Color KillNumber = new Color(1f, .86f, .42f);
         static readonly Color Smoke = new Color(.17f, .09f, .25f);
         static readonly Color Scorch = new Color(.05f, .02f, .08f, .75f);
         static readonly Color DustColor = new Color(.64f, .56f, .47f);
@@ -61,6 +62,13 @@ namespace Shadowbound
             public Color Color;
         }
 
+        // Vurulanın çizimiyle aynı şekilde, üstüne toplanır renkle çizilen beyaz bir kopya.
+        class Glint
+        {
+            public SpriteRenderer Sprite;
+            public float Age, Life;
+        }
+
         class Flash
         {
             public Light Light;
@@ -72,12 +80,13 @@ namespace Shadowbound
         readonly List<Beam> beams = new List<Beam>();
         readonly List<Number> numbers = new List<Number>();
         readonly List<Flash> flashes = new List<Flash>();
+        readonly List<Glint> glints = new List<Glint>();
         readonly Stack<Light> lightPool = new Stack<Light>();
         readonly Dictionary<Shape, Sprite> sprites = new Dictionary<Shape, Sprite>();
 
         Camera view;
         Font font;
-        Material additive, solid, beamMaterial, inkBeamMaterial;
+        Material additive, solid, beamMaterial, inkBeamMaterial, silhouette;
         SpriteRenderer screenEdge;
         Color screenEdgeColor;
         float screenEdgeAlpha;
@@ -147,7 +156,24 @@ namespace Shadowbound
             LightFlash((from + to) * .5f + Vector3.up * .3f, Violet, 4.2f, 4.5f, .3f);
         }
 
-        public void Damage(Vector3 chest, int amount, bool knight)
+        // Çizimin adı UnitView'da "Çizim"; bulunamazsa parlama atlanır.
+        public void WhiteFlash(Component unit, float life = .16f)
+        {
+            SpriteRenderer body = null;
+            foreach (SpriteRenderer r in unit.GetComponentsInChildren<SpriteRenderer>())
+                if (r.name == "Çizim") body = r;
+            if (body == null || body.sprite == null) return;
+            SpriteRenderer copy = ViewUtil.NewSprite("Beyaz parlama", body.transform, body.sprite, Color.white, body.sortingOrder + 2);
+            // Yazı shader'ı rengi köşe renginden, saydamlığı dokudan alır: çizimin düz beyaz silueti çıkar.
+            if (silhouette == null) silhouette = new Material(font.material.shader);
+            copy.sharedMaterial = silhouette;
+            copy.sortingLayerID = body.sortingLayerID;
+            copy.flipX = body.flipX;
+            copy.flipY = body.flipY;
+            glints.Add(new Glint { Sprite = copy, Life = life });
+        }
+
+        public void Damage(Vector3 chest, int amount, bool knight, bool kill = false)
         {
             Color main = knight ? ViewUtil.Danger : Violet;
             StarFlash(chest, knight ? new Color(1f, .75f, .7f) : Ink, main, .9f + .2f * amount, inkCore: !knight);
@@ -165,7 +191,8 @@ namespace Shadowbound
             LightFlash(chest, main, 2.1f, 2.5f, .2f);
             if (knight) ScreenEdge(ViewUtil.Danger, .4f);
             Vector3 at = chest + Vector3.up * .4f + (knight ? view.transform.right * .55f : Vector3.zero);
-            ShowNumber(at, "-" + amount, knight ? new Color(1f, .42f, .36f) : ShadowNumber, amount >= 3 ? 1.35f : 1f);
+            if (knight) ShowNumber(at, "-" + amount, new Color(1f, .42f, .36f), amount >= 3 ? 1.5f : 1.2f);
+            else ShowNumber(at, "-" + amount, kill ? KillNumber : ShadowNumber, Mathf.Min(1.3f + .1f * amount, 1.8f) * (kill ? 1.15f : 1f));
         }
 
         public void Burst(Vector3 chest, Vector3 ground)
@@ -192,6 +219,26 @@ namespace Shadowbound
                 p.Delay = Random.Range(.05f, .2f);
             }
             Ring(ground, Violet, .4f, 2f, .4f);
+            Particle pulse = Spawn(Shape.Ring, true, chest, Dim(SoulCore), .2f, .3f);
+            pulse.EndSize = 1f;
+            pulse.Fade = true;
+            pulse.Drag = 0f;
+            // Ruh: gövdeden ayrılıp yavaşça yükselen parlak bir öz ve arkasında iz bırakan kıvılcımlar.
+            Particle soul = Spawn(Shape.Glow, true, chest, SoulCore, .5f, 1.1f);
+            soul.EndSize = .15f;
+            soul.Velocity = Vector3.up * 1.6f;
+            soul.Gravity = -1.2f;
+            soul.Drag = .8f;
+            soul.Delay = .1f;
+            for (int i = 0; i < 8; i++)
+            {
+                Particle spark = Spawn(Shape.Star, true, chest + Random.insideUnitSphere * .12f, i % 2 == 0 ? SoulCore : Violet,
+                    Random.Range(.08f, .14f), Random.Range(.6f, 1f));
+                spark.Velocity = Vector3.up * Random.Range(1.2f, 2.2f) + Random.insideUnitSphere * .4f;
+                spark.Gravity = -.8f;
+                spark.Spin = Random.Range(-360f, 360f);
+                spark.Delay = .1f + i * .04f;
+            }
             Particle scorch = Spawn(Shape.Dot, false, ground, Scorch, .9f, 2.2f, flat: true);
             scorch.EndSize = 1f;
             scorch.Fade = true;
@@ -621,6 +668,21 @@ namespace Shadowbound
                     continue;
                 }
                 f.Light.intensity = f.Intensity * (1f - t) * (1f - t);
+            }
+
+            for (int i = glints.Count - 1; i >= 0; i--)
+            {
+                Glint g = glints[i];
+                g.Age += dt;
+                float t = g.Age / g.Life;
+                if (t >= 1f || g.Sprite == null)
+                {
+                    if (g.Sprite != null) Destroy(g.Sprite.gameObject);
+                    glints.RemoveAt(i);
+                    continue;
+                }
+                // Hit stop sürerken zaman neredeyse durur; parlama o sırada tam beyaz kalır, sonra söner.
+                g.Sprite.color = Color.white.WithAlpha(1f - t * t);
             }
 
             UpdateNumbers(dt, facing, right, up);
