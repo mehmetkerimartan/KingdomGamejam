@@ -9,10 +9,20 @@ namespace Shadowbound
     {
         const float Scale = 0.8f;
         const float PipSize = 0.13f;
+        const float SwordScale = 0.5f;
+        // Kılıcın kabzası, gövdenin baktığı yandaki el hizasında.
+        static readonly Vector3 SwordRest = new Vector3(.4f, .5f, -.02f);
+        const float SwordTilt = -14f;
 
         Sprite idle, attack, hurt;
         Transform body;
+        // Nefes alan ve yöne göre aynalanan katman: çizim ve kılıç bunun içinde.
+        Transform pose;
         SpriteRenderer sprite;
+        Transform sword;
+        float facing = 1f;
+        float swing;
+        float breathPhase;
         TextMesh intentText;
         TextMesh hpText;
         SpriteRenderer bar;
@@ -50,13 +60,26 @@ namespace Shadowbound
             body = new GameObject("Gövde").transform;
             body.SetParent(transform, false);
             body.localRotation = Quaternion.Euler(0, ViewUtil.CameraYaw, 0);
+            pose = new GameObject("Duruş").transform;
+            pose.SetParent(body, false);
+            breathPhase = Random.Range(0f, Mathf.PI * 2f);
 
             // Dikey düzlem eğik kamerada kısalır; boyu geri kazandırıyoruz.
             float stretch = 1f / Mathf.Cos(ViewUtil.CameraPitch * Mathf.Deg2Rad);
-            sprite = ViewUtil.NewSprite("Çizim", body, idle, Color.white, 0);
+            sprite = ViewUtil.NewSprite("Çizim", pose, idle, Color.white, 0);
             sprite.spriteSortPoint = SpriteSortPoint.Pivot;
             sprite.transform.localScale = new Vector3(Scale, Scale * stretch, Scale);
-            sprite.flipX = unit.Kind == UnitKind.Knight;
+            facing = unit.Kind == UnitKind.Knight ? -1f : 1f;
+
+            Sprite blade = ViewUtil.Pose(unit.Kind, "sword");
+            if (blade != null)
+            {
+                SpriteRenderer s = ViewUtil.NewSprite("Kılıç", pose, blade, Color.white, 1);
+                s.spriteSortPoint = SpriteSortPoint.Pivot;
+                sword = s.transform;
+                sword.localScale = new Vector3(SwordScale, SwordScale * stretch, SwordScale);
+            }
+            Update();
 
             float top = (unit.Kind == UnitKind.Skeleton || unit.Kind == UnitKind.Goblin ? 1.3f : 1.78f) * Scale * stretch;
             BuildHealth(top, font);
@@ -171,8 +194,32 @@ namespace Shadowbound
             Vector3 dir = (target - a).normalized * .4f;
             FaceTowards(dir);
             if (attack != null) sprite.sprite = attack;
-            yield return ViewUtil.Tween(.2f, t => transform.position = a + dir * Mathf.Sin(t * Mathf.PI));
+            if (sword != null)
+            {
+                // Önce geriye kalkar, sonra hedefe doğru savrulur.
+                yield return ViewUtil.Tween(.09f, t => swing = ViewUtil.EaseOut(t));
+                yield return ViewUtil.Tween(.2f, t =>
+                {
+                    swing = 1f - t * 3.4f;
+                    transform.position = a + dir * Mathf.Sin(t * Mathf.PI);
+                });
+                yield return ViewUtil.Tween(.16f, t => swing = -2.4f * (1f - ViewUtil.EaseOut(t)));
+            }
+            else yield return ViewUtil.Tween(.2f, t => transform.position = a + dir * Mathf.Sin(t * Mathf.PI));
+            swing = 0;
             sprite.sprite = idle;
+        }
+
+        void Update()
+        {
+            float t = Time.time * 2.1f + breathPhase;
+            float breath = Mathf.Sin(t) * .016f;
+            pose.localScale = new Vector3(facing * (1f - breath * .6f), 1f + breath, 1f);
+            if (sword == null) return;
+            // Beklerken hafifçe süzülüp salınır; vuruşta swing kılıcı yay boyunca döndürür.
+            float sway = Mathf.Sin(t * .8f) * 5f;
+            sword.localPosition = SwordRest + new Vector3(-swing * .08f, Mathf.Sin(t * .8f + 1f) * .03f - Mathf.Abs(swing) * .04f, 0);
+            sword.localRotation = Quaternion.Euler(0, 0, SwordTilt + sway + swing * 45f);
         }
 
         public IEnumerator Flinch()
@@ -191,7 +238,8 @@ namespace Shadowbound
         {
             intentText.text = "";
             foreach (Transform child in body)
-                if (child != sprite.transform) child.gameObject.SetActive(false);
+                if (child != pose) child.gameObject.SetActive(false);
+            if (sword != null) sword.gameObject.SetActive(false);
             Vector3 size = sprite.transform.localScale;
             yield return ViewUtil.Tween(.35f, t =>
             {
@@ -204,7 +252,7 @@ namespace Shadowbound
         void FaceTowards(Vector3 dir)
         {
             float right = Vector3.Dot(dir, body.right);
-            if (Mathf.Abs(right) > .05f) sprite.flipX = right < 0;
+            if (Mathf.Abs(right) > .05f) facing = right < 0 ? -1f : 1f;
         }
     }
 }
