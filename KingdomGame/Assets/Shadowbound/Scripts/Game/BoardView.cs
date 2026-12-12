@@ -29,6 +29,7 @@ namespace Shadowbound
         LineRenderer knightPlan;
         SpriteRenderer knightStep;
         RoomDarkness darkness;
+        Atmosphere atmosphere;
         RoomMap roomMap, nextMap;
         Camera view;
         float moodT;
@@ -47,6 +48,7 @@ namespace Shadowbound
             knightStep.transform.localScale = Vector3.one * .34f;
             HideKnightPlan();
             darkness = new RoomDarkness(transform, knightStep.sharedMaterial.shader);
+            atmosphere = Atmosphere.Create(transform);
             for (int i = 0; i < 9; i++)
             {
                 SpriteRenderer layer = ViewUtil.NewSprite("Uçurum karanlığı", transform, ViewUtil.Square, Color.black, -20);
@@ -117,14 +119,17 @@ namespace Shadowbound
             if (view == null || Room == null) { darkness.Hide(); return; }
             Rect area = Area(Room, roomMap);
             float height = Room.transform.position.y;
+            float strength = Room.outsideDark;
             if (NextRoom != null && moodT > 0)
             {
                 Rect next = Area(NextRoom, nextMap);
                 area = Rect.MinMaxRect(Mathf.Lerp(area.xMin, next.xMin, moodT), Mathf.Lerp(area.yMin, next.yMin, moodT),
                     Mathf.Lerp(area.xMax, next.xMax, moodT), Mathf.Lerp(area.yMax, next.yMax, moodT));
                 height = Mathf.Lerp(height, NextRoom.transform.position.y, moodT);
+                strength = Mathf.Lerp(strength, NextRoom.outsideDark, moodT);
             }
-            darkness.Place(view, area, height);
+            darkness.Place(view, area, height, strength);
+            atmosphere.Place(area, height);
         }
 
         static Rect Area(RoomView room, RoomMap map)

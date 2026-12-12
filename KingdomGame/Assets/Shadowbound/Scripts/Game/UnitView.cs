@@ -33,6 +33,7 @@ namespace Shadowbound
         {
             UnitKind.Knight => new Grip("sword", new Vector2(641, 560), new Rect(612, 439, 52, 50), .8f, -10f),
             UnitKind.Ogre => new Grip("club", new Vector2(849, 568), new Rect(778, 410, 142, 92), .86f, -8f),
+            UnitKind.Wizard => new Grip("staff", new Vector2(683, 625), new Rect(652, 361, 63, 81), .92f, -4f),
             _ => null
         };
         // Düşman gölgeleri oyuncununki gibi yuvarlak ve koyu, ama soluk kırmızıya çalar.
@@ -56,6 +57,8 @@ namespace Shadowbound
         static Material outline;
         // Varsayılan sprite materyali saydamlığı ayrı bir dokudan okuyor; yer lekeleri bununla çizilir.
         static Material flat;
+        // Gövdenin ve yumruğun malzemesi: ışığı alır, ayaklara doğru kararır. Yumruğunkinde kontur yok.
+        static Material bodyMat, fistMat;
         bool dying;
         float facing = 1f;
         float swing;
@@ -85,7 +88,8 @@ namespace Shadowbound
         {
             Unit = unit;
             Sprite[] looks = ViewUtil.Looks(unit.Kind);
-            idle = looks.Length > 0 ? looks[Random.Range(0, looks.Length)] : null;
+            int look = Random.Range(0, Mathf.Max(1, looks.Length));
+            idle = looks.Length > 0 ? looks[look] : null;
             attack = ViewUtil.Pose(unit.Kind, "attack");
             hurt = ViewUtil.Pose(unit.Kind, "hurt");
             maxHp = unit.MaxHp;
@@ -109,7 +113,12 @@ namespace Shadowbound
             pose.gameObject.AddComponent<SortingGroup>();
             sprite = ViewUtil.NewSprite("Çizim", pose, idle, Color.white, 0);
             sprite.spriteSortPoint = SpriteSortPoint.Pivot;
-            if (outline != null) sprite.sharedMaterial = outline;
+            if (outline != null)
+            {
+                // Gövde ayaklarına doğru kararır; silahlar kararmaz, onlar ortak malzemede kalır.
+                if (bodyMat == null) { bodyMat = new Material(outline) { name = "CharacterBody" }; bodyMat.SetFloat("_FootShade", 1f); }
+                sprite.sharedMaterial = bodyMat;
+            }
             if (flat == null) flat = new Material(contact.sharedMaterial.shader);
             contact.sharedMaterial = flat;
             big = unit.Kind is UnitKind.Ogre or UnitKind.Centaur or UnitKind.Vizier;
@@ -122,7 +131,9 @@ namespace Shadowbound
             facing = unit.Kind == UnitKind.Knight ? -1f : 1f;
 
             Grip? grip = GripOf(unit.Kind);
-            Sprite blade = grip != null ? ViewUtil.Pose(unit.Kind, grip.Value.Pose) : null;
+            // Renk çeşidinin kendi silahı varsa onu tutar: wizard_idle2 ile wizard_staff2 gibi.
+            Sprite blade = grip == null ? null
+                : (look > 0 ? ViewUtil.Pose(unit.Kind, grip.Value.Pose + (look + 1)) : null) ?? ViewUtil.Pose(unit.Kind, grip.Value.Pose);
             if (blade != null)
             {
                 Grip g = grip.Value;
@@ -140,6 +151,11 @@ namespace Shadowbound
                     Vector2 pivot = new Vector2((idle.pivot.x - box.x) / box.width, (idle.pivot.y - box.y) / box.height);
                     Sprite hand = Sprite.Create(idle.texture, box, pivot, idle.pixelsPerUnit);
                     fist = ViewUtil.NewSprite("Yumruk", pose, hand, Color.white, 2);
+                    if (bodyMat != null)
+                    {
+                        if (fistMat == null) { fistMat = new Material(bodyMat) { name = "CharacterFist" }; fistMat.SetColor("_OutlineColor", Color.clear); }
+                        fist.sharedMaterial = fistMat;
+                    }
                     fist.transform.localScale = sprite.transform.localScale;
                 }
             }

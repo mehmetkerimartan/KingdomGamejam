@@ -548,7 +548,6 @@ namespace Shadowbound
             if (battle == null || shadow == null || !units.TryGetValue(battle.Knight, out UnitView knight) || knight == null) return;
             bool aligned = battle.BondTaut(battle.Shadow);
             board.DrawBond(knight.Chest, shadow.transform.position, aligned);
-            fx.BondFlow(knight.Chest, shadow.transform.position + Vector3.up * .08f, aligned && AwaitingMove);
         }
 
         // Kamera sırası gelen karaktere kayar ve hafifçe yaklaşır; karakter kamera yerine oturunca oynar.

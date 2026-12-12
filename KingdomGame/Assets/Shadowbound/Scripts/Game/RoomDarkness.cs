@@ -15,6 +15,8 @@ namespace Shadowbound
         readonly Mesh mesh = new Mesh();
         readonly Vector3[] points = new Vector3[Offsets.Length * RingSize];
         readonly MeshRenderer renderer;
+        readonly Color[] colors = new Color[Offsets.Length * RingSize];
+        float strength = -1f;
 
         public RoomDarkness(Transform parent, Shader shader)
         {
@@ -28,13 +30,11 @@ namespace Shadowbound
             renderer.receiveShadows = false;
             mesh.MarkDynamic();
 
-            var colors = new Color[points.Length];
             var triangles = new int[(Offsets.Length - 1) * RingSize * 6];
             int t = 0;
             for (int ring = 0; ring < Offsets.Length; ring++)
                 for (int i = 0; i < RingSize; i++)
                 {
-                    colors[ring * RingSize + i] = Tint.WithAlpha(Alphas[ring]);
                     if (ring == Offsets.Length - 1) continue;
                     int a = ring * RingSize + i, b = ring * RingSize + (i + 1) % RingSize;
                     int c = a + RingSize, d = b + RingSize;
@@ -42,14 +42,25 @@ namespace Shadowbound
                     triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
                 }
             mesh.vertices = points;
-            mesh.colors = colors;
             mesh.triangles = triangles;
+            SetStrength(1f);
+        }
+
+        void SetStrength(float value)
+        {
+            if (Mathf.Approximately(value, strength)) return;
+            strength = value;
+            for (int ring = 0; ring < Offsets.Length; ring++)
+                for (int i = 0; i < RingSize; i++)
+                    colors[ring * RingSize + i] = Tint.WithAlpha(Alphas[ring] * value);
+            mesh.colors = colors;
         }
 
         // board: tahtanın yerdeki dikdörtgeni (x, z), height: zeminin yüksekliği.
-        public void Place(Camera view, Rect board, float height)
+        public void Place(Camera view, Rect board, float height, float strength = 1f)
         {
-            renderer.enabled = true;
+            SetStrength(strength);
+            renderer.enabled = strength > 0f;
             Transform cam = view.transform;
             Vector3 forward = cam.forward;
             float depth = view.nearClipPlane + .05f;

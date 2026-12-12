@@ -134,6 +134,7 @@ namespace Shadowbound.EditorTools
             // kılıç ve ogrenin sopası kabzasından, goblinin taşı kendi merkezinden.
             settings.spritePivot = assetPath.EndsWith("_sword.png") ? new Vector2(.517f, .326f)
                 : assetPath.EndsWith("_club.png") ? new Vector2(.4995f, .365f)
+                : assetPath.Contains("_staff") ? new Vector2(.4995f, .3164f)
                 : assetPath.EndsWith("_rock.png") ? new Vector2(.3545f, .6655f)
                 : new Vector2(.5f, .125f);
             importer.SetTextureSettings(settings);
