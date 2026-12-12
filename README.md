@@ -6,16 +6,15 @@ Kingdom Jam 2026 (11–13 Aralık 2026) için Unity ile geliştirilen oyun.
 
 **Shadowbound** (geçici ad), tema: The Bond.
 
-Bir şövalyenin gölgesisin. Şövalye yanına gelen düşmana kendi başına vurur, yürüyüşünü ise sen yönetirsin; şövalyeden uzaklaştığında aranızdaki bağ gerilir ve hangi açıda olursa olsun değdiği bütün düşmanları keser. Düşmanların sırasında biri yürüyerek gergin bağa basarsa o da kesilir. Bağın kestiği düşman, bağdan tamamen çıkmadan ikinci kez kesilmez. Yalnızca Çek düz ya da çapraz hat ister. Yenilen düşmanların gölgelerini emip kart seçersin.
+Bir şövalyenin gölgesisin. Şövalye yanına gelen düşmana kendi başına vurur, yürüyüşünü ise sen yönetirsin; şövalyeden uzaklaştığında aranızdaki bağ gerilir ve hangi açıda olursa olsun değdiği bütün düşmanları keser; gölgenin durduğu kare de sayılır. Bağ yerde uzandığı için alçak engellerin üstünden geçer. Gölgeyi uzattığında ya da şövalyeyi yürüttüğünde bağın üstündeki her düşman yeniden kesilir. Düşmanların sırasında biri yürüyerek gergin bağa ya da gölgenin üstüne basarsa o da kesilir; bağ boyunca yürümeye devam ederken ikinci kez kesilmez. Yenilen düşmanların gölgelerini emip kart seçersin.
 
-Her tur gölge şövalyenin ayağından başlar ve 2 mana dolar. Mana yettikçe seçenekleri istediğin kadar kullanırsın, şövalyeyi de turda bir kare yürütebilirsin; tur bitince gölge şövalyeye geri döner:
+Her tur gölge şövalyenin ayağından başlar ve 2 mana dolar. Seçenekler ekranın altında kart olarak durur; kartı seçip mor kareye tıklarsın. Mana yettikçe kartları istediğin kadar oynarsın, şövalyeyi de turda bir kare yürütebilirsin; tur bitince gölge şövalyeye geri döner:
 
 | Tuş | Seçenek | Mana | İş |
 |-----|---------|------|----|
 | 1 | Uzat | 1 | Gölgeyi 2 kareye kadar uzat |
-| 2 | Çek | 1 | Şövalyeyi bağ boyunca gölgeye çek, yoldakiler kesilir |
-| 3 | Uzun uzat | 2 | Gölgeyi 4 kareye kadar uzat |
-| 4 | Adım | 0 | Şövalyeyi bir kare yürüt, turda bir kez; gerilen bağ değdiği düşmanları keser |
+| 2 | Uzun uzat | 2 | Gölgeyi 4 kareye kadar uzat |
+| 3 | Adım | 0 | Şövalyeyi bir kare yürüt, turda bir kez; gerilen bağ değdiği düşmanları keser |
 
 Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes/Main.unity` sahnesini oynat.
 
@@ -25,7 +24,7 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 - **Müzik:** `Resources/Music` içinde `menu`, `dungeon`, `gothic`, `boss`; OpenGameArt'tan CC0 parçalar, döngüde çalar.
 - **Seçenekler ve mana:** `GameConfig.asset` içinde `manaPerTurn` ve `abilities` (ad, açıklama, mana, erişim).
 - **Kural testleri:** Window > General > Test Runner
-- **Arayüz:** Tamamı kodla kurulur. Savaş ekranı `Scripts/Game/HudView.cs`; ana menü, duraklatma, ayarlar, nasıl oynanır ve onay pencereleri `Scripts/Game/HudMenus.cs`.
+- **Arayüz:** Tamamı kodla kurulur. Savaş ekranı `Scripts/Game/HudView.cs`, alttaki kart eli ve mana göstergesi `Scripts/Game/HudHand.cs`; ana menü, duraklatma, ayarlar, nasıl oynanır ve onay pencereleri `Scripts/Game/HudMenus.cs`.
 - **Ayarlar:** `Scripts/Game/GameSettings.cs`. Müzik ve efekt sesi, oyun hızı, ekran sarsıntısı `PlayerPrefs` ile saklanır. Tam ekran ve çözünürlüğü Unity kendisi saklar.
 - **Düğme sesi:** `Resources/Sounds/click`. Büyücü, rahip ve vezirin büyüsü `Resources/Sounds/cast`.
 - **Denge botu:** `KingdomGame/Assets/Shadowbound/Scripts/Core/Balance`. Odaları acemi ve usta botlarla yüzlerce kez oynatıp kazanma oranını raporlar.
@@ -34,8 +33,8 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 
 | Girdi | İş |
 |-------|----|
-| 1, 2, 3, 4 | Seçenek seç: Uzat, Çek, Uzun uzat, Adım |
-| Sol tık | Seçili seçeneği mor kareye kullan (karakterin gövdesine tıklamak da olur) |
+| 1, 2, 3 ya da karta tıkla | Kart seç: Uzat, Uzun uzat, Adım |
+| Sol tık | Seçili kartı mor kareye oyna; karakterler tıklamayı tutmaz, arkalarındaki kare seçilir |
 | Boşluk | Gölgeyi bırakıp şövalyenin adımına geç (mana kalsa da olur); bir daha basınca turu bitir. Mana ve adım bitince tur kendiliğinden biter |
 | Q, E | Kamerayı tahtanın çevresinde 90° döndür; önü kapatan duvarlar saydamlaşır (deneysel) |
 | 1, 2, 3 (kart ekranında) | Kart seç |

@@ -9,11 +9,11 @@ namespace Shadowbound
     // Asset'te sayı olarak saklanır: yeni kart sona eklenir, eskisinin yeri değişmez.
     public enum CardId { SharpBond, LongBond, KnightLeap, Whip, Chain, DeepWell, Execute, BloodBond }
 
+    // Asset'te sayı olarak saklanır; kaldırılan Çek'in 1 numarası boş kalır.
     public enum AbilityKind
     {
-        Extend,
-        Pull,
-        Step
+        Extend = 0,
+        Step = 2
     }
 
     [Serializable]
@@ -69,8 +69,6 @@ namespace Shadowbound
         {
             new AbilityDef { kind = AbilityKind.Extend, title = "Uzat", cost = 1, reach = 2,
                 description = "Gölgeyi {0} kareye kadar uzat. Bağın değdiği düşmanlar kesilir." },
-            new AbilityDef { kind = AbilityKind.Pull, title = "Çek", cost = 1, reach = 0,
-                description = "Şövalyeyi bağ boyunca gölgeye doğru çek. Yoldaki düşmanlar kesilir." },
             new AbilityDef { kind = AbilityKind.Extend, title = "Uzun uzat", cost = 2, reach = 4,
                 description = "Gölgeyi {0} kareye kadar uzat. Bağın değdiği düşmanlar kesilir." },
             new AbilityDef { kind = AbilityKind.Step, title = "Adım", cost = 0, reach = 1,

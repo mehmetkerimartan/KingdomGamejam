@@ -30,7 +30,7 @@ namespace Shadowbound
         float viewYaw, turnFrom, turnTo, turnTime = -1;
         readonly List<SpriteRenderer> stepMarks = new List<SpriteRenderer>();
         Vector3 cameraHome;
-        Vector2Int? hovered;
+        Vector2Int? hovered, hoveredFigure;
         List<GameEvent> pendingEvents;
         int selectedAbility;
         int pickedCard = -1;
@@ -101,8 +101,11 @@ namespace Shadowbound
             Vector3 center = room.transform.position + new Vector3((map.Width - 1) / 2f, 0, (map.Height - 1) / 2f);
             Vector3 focus = room.transform.position + room.focus;
             Vector3 look = center + Quaternion.Euler(0, viewYaw, 0) * (focus - center);
-            return look - view.transform.forward * 40f;
+            // Alttaki kart eli tahtayı örtmesin: kadraj biraz aşağı kayar, tahta ekranda yukarı çıkar.
+            return look - view.transform.forward * 40f - view.transform.up * HandRoom;
         }
+
+        const float HandRoom = .75f;
 
         // Q/E: kamera tahtanın çevresinde 90 derece döner. Yalnızca oyuncunun sırasında; kamera başka işteyken değil.
         const float TurnDuration = .45f;
@@ -474,15 +477,23 @@ namespace Shadowbound
         {
             Pointer pointer = Pointer.current;
             if (pointer == null) return;
-            Vector2Int? tile = TileUnder(pointer.position.ReadValue());
-            if (tile != hovered) Hover(tile);
+            Vector2 screen = pointer.position.ReadValue();
+            Vector2Int? tile = TileUnder(screen);
+            Vector2Int? figure = tile == null ? null : FigureUnder(screen);
+            if (tile != hovered || figure != hoveredFigure)
+            {
+                hoveredFigure = figure;
+                Hover(tile);
+            }
             if (tile != null && pointer.press.wasPressedThisFrame) RequestMove(tile.Value);
         }
 
         public void Hover(Vector2Int? tile)
         {
             hovered = tile;
-            Unit unit = tile == null ? null : battle.Knight.Pos == tile ? battle.Knight : battle.EnemyAt(tile.Value);
+            // Bilgi kutusu imlecin üstündeki karakteri gösterir; tıklama ise her zaman yerdeki kareye gider.
+            Vector2Int? about = hoveredFigure ?? tile;
+            Unit unit = about == null ? null : battle.Knight.Pos == about ? battle.Knight : battle.EnemyAt(about.Value);
             hud.SetTooltip(unit);
             if (!AwaitingMove) return;
             bool legal = tile != null && selectedAbility >= 0 && battle.Targets(selectedAbility).Contains(tile.Value);
@@ -490,13 +501,11 @@ namespace Shadowbound
             else board.ShowCutPreview(null, new List<Unit>());
         }
 
-        // Karakterin gövdesi arkasındaki kareyi örter, o yüzden önce karakterlere bakılır.
+        // Karakterler tıklamayı tutmaz: imlecin altındaki yer karesi seçilir.
         // Kolona ya da kenara tıklanınca yakındaki seçilebilir kareye yapışır.
         Vector2Int? TileUnder(Vector2 screen)
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return null;
-            Vector2Int? figure = FigureUnder(screen);
-            if (figure != null) return figure;
             Ray ray = view.ScreenPointToRay(screen);
             if (!new Plane(Vector3.up, ViewUtil.Origin).Raycast(ray, out float distance)) return null;
             Vector3 point = ray.GetPoint(distance);
@@ -630,12 +639,6 @@ namespace Shadowbound
                     sfx.Play(Sound.Step);
                     yield return units[e.Unit].Hop(e.To, .35f, .22f);
                     break;
-                case GameEventType.KnightRecalled:
-                    board.HideKnightPlan();
-                    sfx.Play(Sound.Move);
-                    fx.Trail(units[e.Unit].Chest, ViewUtil.World(e.To) + Vector3.up * .55f);
-                    yield return units[e.Unit].Hop(e.To, .1f, .16f);
-                    break;
                 case GameEventType.KnightAttacked:
                     board.HideKnightPlan();
                     yield return units[e.Unit].Lunge(ViewUtil.World(e.Target.Pos));
@@ -738,20 +741,12 @@ namespace Shadowbound
             bool[] usable = Enumerable.Range(0, list.Count).Select(i => AwaitingMove && battle.CanUse(i)).ToArray();
             int selected = AwaitingMove ? selectedAbility : -1;
             string tutorial = RoomIndex == 0 && AwaitingMove ? Tutorial : "";
-            hud.SetAbilities(titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana);
-            // Sol panel dolana kadar mana ve seçenekler alttaki satırda da görünür.
-            IEnumerable<string> options = Enumerable.Range(0, list.Count).Select(i =>
-            {
-                string text = $"[{i + 1}] {titles[i]} ({costs[i]})";
-                return i == selected ? $"<color=#d9c2ff><b>{text}</b></color>"
-                    : usable[i] ? text : $"<color=#6f6680>{text}</color>";
-            });
-            string line = $"<color=#b48cff>Mana {battle.Mana}/{battle.MaxMana}</color>     " + string.Join("     ", options);
-            hud.SetHint(tutorial.Length > 0 ? line + "\n" + tutorial : line);
+            hud.SetAbilities(titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana, list.Select(a => a.kind).ToArray());
+            hud.SetHint(tutorial);
         }
 
         const string Tutorial =
-            "Gölge şövalyenin ayağından uzanır; bağ değdiği her düşmanı keser.\n" +
+            "Bir kart seç, mor kareye tıkla. Gölge şövalyenin ayağından uzanır; arada kalan her düşman kesilir.\n" +
             "Manayı bitirmen gerekmez: Boşluk ile şövalyeye geç, bir kare yürüt. Kırmızı karelere düşman vuracak.";
 
         void RefreshHud()

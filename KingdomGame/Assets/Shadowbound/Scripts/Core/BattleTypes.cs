@@ -30,7 +30,7 @@ namespace Shadowbound
 
     public enum GameEventType
     {
-        ShadowMoved, ShadowDragged, BondCut, KnightMoved, KnightAttacked, KnightRecalled,
+        ShadowMoved, ShadowDragged, BondCut, KnightMoved, KnightAttacked,
         EnemyMoved, EnemyAttacked, EnemyLeaped, EnemyHealed, EnemySummoned,
         UnitDamaged, UnitDied, SoulAbsorbed, ExtraMove, IntentsPlanned, RoomCleared, KnightDied,
         ShadowReturned

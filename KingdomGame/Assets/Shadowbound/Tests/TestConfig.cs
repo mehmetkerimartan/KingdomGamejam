@@ -13,9 +13,8 @@ namespace Shadowbound.Tests
             config.bondLength = 4;
             config.cutDamage = 2;
             Ability(config, 0, AbilityKind.Extend, 1, 2);
-            Ability(config, 1, AbilityKind.Pull, 1, 0);
-            Ability(config, 2, AbilityKind.Extend, 2, 4);
-            Ability(config, 3, AbilityKind.Step, 0, 1);
+            Ability(config, 1, AbilityKind.Extend, 2, 4);
+            Ability(config, 2, AbilityKind.Step, 0, 1);
             Unit(config, UnitKind.Knight, 14, 1);
             Unit(config, UnitKind.Skeleton, 2, 1);
             Unit(config, UnitKind.Spearman, 4, 1);

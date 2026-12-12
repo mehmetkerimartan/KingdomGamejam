@@ -24,7 +24,7 @@ namespace Shadowbound.Tests
             RunState runCopy = run.Clone();
             Battle copy = battle.Clone(runCopy, new Random(1));
 
-            copy.Use(2, T(4, 1));
+            copy.Use(1, T(4, 1));
             copy.ResolveWorld();
 
             Assert.AreEqual(T(1, 1), battle.Shadow);

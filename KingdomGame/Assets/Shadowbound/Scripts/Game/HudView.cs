@@ -27,9 +27,7 @@ namespace Shadowbound
         public event Action PassClicked;
         public event Action RecallClicked;
         public event Action PauseClicked;
-#pragma warning disable CS0067
         public event Action<int> AbilityClicked;
-#pragma warning restore CS0067
 
         public void Build()
         {
@@ -73,6 +71,7 @@ namespace Shadowbound
             bannerGroup.alpha = 0;
             bannerGroup.blocksRaycasts = false;
 
+            BuildHand(battle);
             BuildMenuRoot();
             ShowBattle(false);
         }
@@ -114,9 +113,9 @@ namespace Shadowbound
         }
 
         // selected: seçili yoksa -1
-        public void SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana)
-        {
-        }
+        public void SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana,
+            AbilityKind[] kinds = null) =>
+            ShowHand(titles, descriptions, costs, usable, selected, mana, maxMana, kinds);
 
         public void SetTooltip(Unit unit)
         {

@@ -20,12 +20,6 @@ MonoBehaviour:
       d\xFC\u015Fmanlar kesilir."
     cost: 1
     reach: 2
-  - kind: 1
-    title: "\xC7ek"
-    description: "\u015E\xF6valyeyi ba\u011F boyunca g\xF6lgeye do\u011Fru \xE7ek.
-      Yoldaki d\xFC\u015Fmanlar kesilir."
-    cost: 1
-    reach: 0
   - kind: 0
     title: Uzun uzat
     description: "G\xF6lgeyi {0} kareye kadar uzat. Ba\u011F\u0131n de\u011Fdi\u011Fi

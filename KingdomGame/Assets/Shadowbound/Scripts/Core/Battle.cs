@@ -124,8 +124,6 @@ namespace Shadowbound
         public List<Vector2Int> Targets(int ability)
         {
             AbilityDef def = config.abilities[ability];
-            if (def.kind == AbilityKind.Pull)
-                return PullLanding(def.reach) != null ? new List<Vector2Int> { Shadow } : new List<Vector2Int>();
             if (def.kind == AbilityKind.Step) return KnightSteps(def.reach);
             return ShadowMoves(Run.Reach(def));
         }
@@ -133,7 +131,6 @@ namespace Shadowbound
         public List<Unit> PreviewUse(int ability, Vector2Int tile)
         {
             AbilityKind kind = config.abilities[ability].kind;
-            if (kind == AbilityKind.Pull) return PreviewCut(Shadow);
             if (kind != AbilityKind.Step) return PreviewCut(tile);
             if (Shadow == Knight.Pos) return new List<Unit>();
             Vector2Int from = Knight.Pos;
@@ -149,9 +146,7 @@ namespace Shadowbound
                 throw new InvalidOperationException($"Geçersiz seçenek: {ability} → {tile}");
             AbilityDef def = config.abilities[ability];
             Mana -= def.cost;
-            List<GameEvent> events = def.kind == AbilityKind.Pull ? Pull(def.reach)
-                : def.kind == AbilityKind.Step ? StepKnight(tile)
-                : MoveShadow(tile);
+            List<GameEvent> events = def.kind == AbilityKind.Step ? StepKnight(tile) : MoveShadow(tile);
             if (!Cleared && !AnyUsable) TurnSpent = true;
             return events;
         }
@@ -210,20 +205,15 @@ namespace Shadowbound
                 moves.Add(tile);
         }
 
+        // Oyuncunun hamlesi bağın üstündeki her düşmanı keser, daha önce kesilmiş olsa da.
         public List<Unit> PreviewCut(Vector2Int shadowTile)
         {
-            // İşaretli düşman şu an bağın üstündedir; yeni bağda da kalıyorsa hiç çıkmamış sayılır.
             List<Vector2Int> tiles = BondTiles(shadowTile);
-            return Enemies.Where(e => tiles.Contains(e.Pos) && !e.BondMarked).ToList();
+            return Enemies.Where(e => tiles.Contains(e.Pos)).ToList();
         }
 
-        // Çek düz ya da çapraz hat ister; kesik için hiza gerekmez.
-        public bool IsAligned(Vector2Int shadowTile) =>
-            TryGetLine(Knight.Pos, shadowTile, out _, out _) && !Blocked(Knight.Pos, shadowTile);
-
-        // Gölge şövalyeden ayrı ve arada duvar yoksa bağ gergindir, değdiğini keser.
-        public bool BondTaut(Vector2Int shadowTile) =>
-            shadowTile != Knight.Pos && !BondLine(Knight.Pos, shadowTile).Any(Map.IsWall);
+        // Gölge şövalyeden ayrıysa bağ gergindir; yerde uzandığı için alçak engellerin üstünden de geçer.
+        public bool BondTaut(Vector2Int shadowTile) => shadowTile != Knight.Pos;
 
         List<GameEvent> MoveShadow(Vector2Int to)
         {
@@ -239,34 +229,6 @@ namespace Shadowbound
             events.Add(new GameEvent { Type = GameEventType.ShadowMoved, From = from, To = to, Tiles = path });
             foreach (Vector2Int tile in path) AbsorbSoul(tile, events);
             CutAndChain(events);
-            CheckCleared(events);
-            return events;
-        }
-
-        // reach 0 ise gölgeye kadar gider; yoldaki en uzak boş kareye varır.
-        public Vector2Int? PullLanding(int reach)
-        {
-            if (Shadow == Knight.Pos || !IsAligned(Shadow)) return null;
-            TryGetLine(Knight.Pos, Shadow, out Vector2Int dir, out int length);
-            int steps = reach > 0 ? Math.Min(reach, length) : length;
-            for (int k = steps; k >= 1; k--)
-                if (Free(Knight.Pos + dir * k)) return Knight.Pos + dir * k;
-            return null;
-        }
-
-        List<GameEvent> Pull(int reach)
-        {
-            // Bağ boyunca sürüklenirken yoldaki işaretsizler kesilir; zaten kesilmiş olanlar bağdan çıkmadıkça yeniden kesilmez.
-            var events = new List<GameEvent>();
-            CutAndChain(events);
-            Vector2Int? landing = PullLanding(reach);
-            if (landing != null)
-            {
-                Vector2Int from = Knight.Pos;
-                Knight.Pos = landing.Value;
-                events.Add(new GameEvent { Type = GameEventType.KnightRecalled, Unit = Knight, From = from, To = Knight.Pos });
-                Cut(events);
-            }
             CheckCleared(events);
             return events;
         }
@@ -349,7 +311,7 @@ namespace Shadowbound
                     if (Free(intent.Destination)) enemy.Pos = intent.Destination;
                     events.Add(new GameEvent { Type = GameEventType.EnemyLeaped, Unit = enemy, From = from, To = enemy.Pos, Tiles = intent.Tiles });
                     HitKnight(enemy, intent.Tiles, events);
-                    if (!Lost) Cut(events);
+                    if (!Lost) Cut(events, onlyNew: true);
                     break;
                 case IntentType.Heal:
                     if (!intent.Target.Alive) break;
@@ -386,7 +348,7 @@ namespace Shadowbound
                 if (enemy.BondMarked) continue;
                 events.Add(new GameEvent { Type = GameEventType.EnemyMoved, Unit = enemy, From = from, To = enemy.Pos });
                 from = enemy.Pos;
-                Cut(events);
+                Cut(events, onlyNew: true);
             }
             if (enemy.Alive && enemy.Pos != from)
                 events.Add(new GameEvent { Type = GameEventType.EnemyMoved, Unit = enemy, From = from, To = enemy.Pos });
@@ -491,13 +453,14 @@ namespace Shadowbound
         int EnemyTileScore(Unit enemy, Vector2Int tile) =>
             CanAttackFrom(enemy, tile, out _) ? -1 : Approach(tile, Knight.Pos);
 
-        // Bağın şimdiki hâli: bağdan çıkanların işareti kalkar, bağa değip işaretsiz olanlar bir kez kesilir.
-        int Cut(List<GameEvent> events)
+        // Bağdan çıkanların işareti kalkar. Düşmanın kendi yürüyüşünde (onlyNew) yalnızca bağa yeni giren kesilir,
+        // yoksa bağ boyunca yürüyen her adımda yeniden kesilirdi.
+        int Cut(List<GameEvent> events, bool onlyNew = false)
         {
             List<Vector2Int> tiles = BondTiles(Shadow);
             foreach (Unit enemy in Enemies)
                 if (!tiles.Contains(enemy.Pos)) enemy.BondMarked = false;
-            List<Unit> victims = PreviewCut(Shadow);
+            List<Unit> victims = Enemies.Where(e => tiles.Contains(e.Pos) && !(onlyNew && e.BondMarked)).ToList();
             if (victims.Count == 0) return 0;
             events.Add(new GameEvent { Type = GameEventType.BondCut, From = Knight.Pos, To = Shadow, Amount = victims.Count });
             int kills = 0;
@@ -557,7 +520,9 @@ namespace Shadowbound
         List<Vector2Int> BondTiles(Vector2Int shadowTile)
         {
             if (!BondTaut(shadowTile)) return new List<Vector2Int>();
+            // Gölgenin durduğu kare de bağdan sayılır: gölgenin üstüne basan düşman da kesilir.
             List<Vector2Int> tiles = BondLine(Knight.Pos, shadowTile);
+            tiles.Add(shadowTile);
             if (Run.Has(CardId.Whip)) tiles.Add(shadowTile + WhipStep(Knight.Pos, shadowTile));
             return tiles;
         }
