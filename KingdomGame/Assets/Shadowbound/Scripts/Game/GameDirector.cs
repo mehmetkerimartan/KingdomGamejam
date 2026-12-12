@@ -44,8 +44,7 @@ namespace Shadowbound
             hud.Build();
             fx = Fx.Create(view, hud.Font);
             hud.PassClicked += RequestPass;
-            // Duygu'nun sol paneli gelince tıklamalar buraya bağlanır; panel yoksa 1-2-3 tuşları yeter.
-            typeof(HudView).GetEvent("AbilityClicked")?.AddEventHandler(hud, new System.Action<int>(SelectAbility));
+            hud.AbilityClicked += SelectAbility;
             hud.PauseClicked += Pause;
             hud.Clicked += () => sfx.Play(Sound.Click);
             hud.SfxPreview += () => sfx.Play(Sound.Soul);
@@ -556,12 +555,6 @@ namespace Shadowbound
             .Select(t => ViewUtil.World(t) + Vector3.up * .55f)
             .ToList();
 
-        static readonly System.Reflection.MethodInfo SetAbilities = typeof(HudView).GetMethod("SetAbilities");
-
-        /// <summary>
-        /// Seçenekleri arayüze verir. Duygu'nun sol paneli (HudView.SetAbilities) gelene kadar
-        /// mana ve seçenekler alttaki ipucu satırında gösterilir.
-        /// </summary>
         void RefreshAbilities()
         {
             if (battle == null) return;
@@ -572,12 +565,8 @@ namespace Shadowbound
             bool[] usable = Enumerable.Range(0, list.Count).Select(i => AwaitingMove && battle.CanUse(i)).ToArray();
             int selected = AwaitingMove ? selectedAbility : -1;
             string tutorial = RoomIndex == 0 && AwaitingMove ? Tutorial : "";
-            if (SetAbilities != null)
-            {
-                SetAbilities.Invoke(hud, new object[] { titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana });
-                hud.SetHint(tutorial);
-                return;
-            }
+            hud.SetAbilities(titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana);
+            // Sol panel dolana kadar mana ve seçenekler alttaki satırda da görünür.
             IEnumerable<string> options = Enumerable.Range(0, list.Count).Select(i =>
             {
                 string text = $"[{i + 1}] {titles[i]} ({costs[i]})";
