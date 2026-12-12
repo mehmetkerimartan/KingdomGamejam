@@ -341,7 +341,7 @@ namespace Shadowbound
         /// <summary>Kesik anında oyunu bir an dondurur; vuruş daha ağır hissettirir.</summary>
         public void HitStop(float seconds)
         {
-            if (!Mathf.Approximately(Time.timeScale, 1f)) return; // duraklatma menüsü açıksa dokunma
+            if (!Mathf.Approximately(Time.timeScale, GameSettings.GameSpeed)) return; // duraklatma menüsü açıksa dokunma
             StartCoroutine(Freeze(seconds));
         }
 
@@ -355,7 +355,7 @@ namespace Shadowbound
         // Yarıda kesilirse oyun ağır çekimde kalmasın; duraklatma menüsünün 0'ına dokunma.
         static void Restore()
         {
-            if (Mathf.Approximately(Time.timeScale, HitStopScale)) Time.timeScale = 1f;
+            if (Mathf.Approximately(Time.timeScale, HitStopScale)) Time.timeScale = GameSettings.GameSpeed;
         }
 
         void OnDisable() => Restore();
