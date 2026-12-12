@@ -5,7 +5,6 @@ namespace Shadowbound
 {
     public enum IntentType { Wait, Move, Attack, Heal, Leap, Summon }
 
-    /// <summary>Düşmanın bir sonraki turda yapacağı, oyuncuya önceden gösterilen hamle.</summary>
     public class Intent
     {
         public IntentType Type;
@@ -32,11 +31,9 @@ namespace Shadowbound
         ShadowMoved, ShadowDragged, BondCut, KnightMoved, KnightAttacked, KnightRecalled,
         EnemyMoved, EnemyAttacked, EnemyLeaped, EnemyHealed, EnemySummoned,
         UnitDamaged, UnitDied, SoulAbsorbed, ExtraMove, IntentsPlanned, RoomCleared, KnightDied,
-        /// <summary>Tur sonunda gölge şövalyenin ayağına geri çekildi.</summary>
         ShadowReturned
     }
 
-    /// <summary>Kuralların ürettiği olay; görüntü tarafı bunları sırayla oynatır.</summary>
     public class GameEvent
     {
         public GameEventType Type;

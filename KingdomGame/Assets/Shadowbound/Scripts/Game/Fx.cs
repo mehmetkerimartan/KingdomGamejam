@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>
-    /// Stilize, çizgi film tarzı efektler: keskin kenarlı şekiller, beyaz çekirdekli parıltılar,
-    /// küçülerek kaybolan parçacıklar ve darbe anında zemini aydınlatan kısa ışıklar.
-    /// Sahneye bağlı değildir; GameDirector oyun başında oluşturur.
-    /// </summary>
     public class Fx : MonoBehaviour
     {
         const float HitStopScale = .02f;
@@ -22,7 +17,7 @@ namespace Shadowbound
 
         static readonly Color Violet = ViewUtil.Violet;
         static readonly Color SoulCore = new Color(.93f, .82f, 1f);
-        /// <summary>Gölge saldırılarının koyu çekirdeği; mor parıltının önünde düz renk çizilir.</summary>
+        // Gölge saldırılarının koyu çekirdeği; mor parıltının önünde düz renk çizilir.
         static readonly Color Ink = new Color(.07f, .02f, .12f);
         static readonly Color ShadowNumber = new Color(.82f, .64f, 1f);
         static readonly Color Smoke = new Color(.17f, .09f, .25f);
@@ -34,14 +29,10 @@ namespace Shadowbound
 
         enum Shape { Dot, Glow, Ring, Star, Crescent, Shard, Plus }
 
-        /// <summary>Boyutun ömür boyunca değişimi.</summary>
         enum Curve
         {
-            /// <summary>Başlangıçtan bitişe yumuşakça.</summary>
             Grow,
-            /// <summary>Hızla şişer, bir süre durur, küçülüp kaybolur (duman, toz).</summary>
             Puff,
-            /// <summary>Sıfırdan bir anda açılır, sonra bitiş boyutuna iner (parlama).</summary>
             Flash
         }
 
@@ -134,12 +125,8 @@ namespace Shadowbound
             screenEdge.sharedMaterial = solid;
         }
 
-        // ---------- Oyunun kullandığı efektler ----------
-
-        /// <summary>Kıvılcım ve darbe ışıklarının vurgu rengi: zindanda sıcak altın, gotikte camgöbeği.</summary>
         public void SetZone(Zone zone) => accent = zone == Zone.Gothic ? GothicAccent : DungeonAccent;
 
-        /// <summary>Bağ kesiği: şövalyeden gölgeye mor parıltılı, koyu gölge çekirdekli bir ışın; mor ve kara kıvılcımlar.</summary>
         public void Slash(Vector3 from, Vector3 to)
         {
             lastSlashTime = Time.unscaledTime;
@@ -160,11 +147,6 @@ namespace Shadowbound
             LightFlash((from + to) * .5f + Vector3.up * .3f, Violet, 4.2f, 4.5f, .3f);
         }
 
-        /// <summary>
-        /// Hasar: yıldız parlaması, kıvılcım, kısa ışık ve gölgeli sayı. Düşmana vuran her şey gölge
-        /// saldırısıdır: mor parıltı içinde kara bir çekirdek; kesikten geliyorsa üstünde hilal izi kalır.
-        /// Şövalye vurulursa kırmızı parlar ve ekran kenarları kızarır.
-        /// </summary>
         public void Damage(Vector3 chest, int amount, bool knight)
         {
             Color main = knight ? ViewUtil.Danger : Violet;
@@ -186,7 +168,6 @@ namespace Shadowbound
             ShowNumber(at, "-" + amount, knight ? new Color(1f, .42f, .36f) : ShadowNumber, amount >= 3 ? 1.35f : 1f);
         }
 
-        /// <summary>Ölüm: mor-beyaz parlama, düz renkli duman, yükselen ruh alevleri, yerde halka ve yanık izi.</summary>
         public void Burst(Vector3 chest, Vector3 ground)
         {
             StarFlash(chest, SoulCore, Violet, 1.1f);
@@ -218,7 +199,6 @@ namespace Shadowbound
             LightFlash(chest, Violet, 3.6f, 3.5f, .45f);
         }
 
-        /// <summary>At'ın inişi: kırmızı ve beyaz dalga, yıldız parlaması, toz bulutları, sıcak ışık.</summary>
         public void Shockwave(Vector3 ground)
         {
             Ring(ground, ViewUtil.Danger, .5f, 3.6f, .45f);
@@ -246,7 +226,6 @@ namespace Shadowbound
             LightFlash(ground + Vector3.up * .5f, new Color(1f, .5f, .25f), 5.4f, 5f, .4f);
         }
 
-        /// <summary>Vezir'in çağırması: daralan altın halka, ışık sütunu ve yükselen zerrecikler.</summary>
         public void Summon(Vector3 ground)
         {
             Ring(ground, ViewUtil.Gold, 1.6f, .2f, .5f);
@@ -268,7 +247,6 @@ namespace Shadowbound
             LightFlash(ground + Vector3.up * .6f, ViewUtil.Gold, 3.0f, 3f, .5f);
         }
 
-        /// <summary>İyileşme: ayak altında yeşil halka, yükselen artılar ve yeşil ışık.</summary>
         public void Heal(Vector3 chest)
         {
             Vector3 feet = chest + Vector3.down * .55f;
@@ -287,7 +265,6 @@ namespace Shadowbound
             LightFlash(chest, ViewUtil.HealGreen, 1.8f, 2.5f, .4f);
         }
 
-        /// <summary>Geri Çağır: mor ışın ve şövalyenin geride bıraktığı silik izler.</summary>
         public void Trail(Vector3 from, Vector3 to)
         {
             AddBeam(from, to, Violet, .5f, .3f);
@@ -301,8 +278,6 @@ namespace Shadowbound
             LightFlash(to, Violet, 3.0f, 3.5f, .35f);
         }
 
-        // ---------- Büyü ----------
-
         const float BoltSpeed = 13f;
 
         class Flight
@@ -313,7 +288,6 @@ namespace Shadowbound
             public bool Done;
         }
 
-        /// <summary>Saldırısı uzaktan büyüyle olan düşmanlar.</summary>
         public static bool IsCaster(UnitKind kind) => kind is UnitKind.Wizard or UnitKind.Cleric or UnitKind.Vizier;
 
         static (Color core, Color rim) BoltColors(UnitKind kind) => kind switch
@@ -323,10 +297,6 @@ namespace Shadowbound
             _ => (new Color(1f, .62f, .2f), new Color(1f, .3f, .05f))
         };
 
-        /// <summary>
-        /// Büyücünün saldırısı: elinde parlayıp her yöne birer büyü topu fırlatır; toplar arkalarında
-        /// kıvılcım bırakarak uçar, vardıkları yerde yıldız gibi patlar. Hepsi varınca biter.
-        /// </summary>
         public IEnumerator Bolts(UnitKind caster, Vector3 from, List<Vector3> ends)
         {
             (Color core, Color rim) = BoltColors(caster);
@@ -362,7 +332,6 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Elle taşınan parçacık: yerinde durur, boyu sabit kalır.</summary>
         static Particle Hold(Particle p)
         {
             p.EndSize = p.StartSize;
@@ -384,7 +353,6 @@ namespace Shadowbound
             LightFlash(pos, rim, 3f, 2.5f, .25f);
         }
 
-        /// <summary>Gölge bir ruhu emdiğinde küçük bir parlama.</summary>
         public void SoulPop(Vector3 pos)
         {
             StarFlash(pos, SoulCore, Violet, .6f);
@@ -396,7 +364,7 @@ namespace Shadowbound
             LightFlash(pos, Violet, 1.8f, 2f, .25f);
         }
 
-        /// <summary>Hizadayken bağ boyunca şövalyeden gölgeye akan mor kıvılcımlar. Her kare çağrılır.</summary>
+        // Her kare çağrılır.
         public void BondFlow(Vector3 knight, Vector3 shadow, bool aligned)
         {
             if (!aligned)
@@ -415,7 +383,6 @@ namespace Shadowbound
             p.EndSize = .05f;
         }
 
-        /// <summary>Karakterin üstünden zıplayarak yükselip sönen, koyu kenarlı sayı.</summary>
         public void ShowNumber(Vector3 pos, string text, Color color, float scale = 1f)
         {
             var n = new Number
@@ -430,7 +397,6 @@ namespace Shadowbound
             numbers.Add(n);
         }
 
-        /// <summary>Kesik anında oyunu bir an dondurur; vuruş daha ağır hissettirir.</summary>
         public void HitStop(float seconds)
         {
             if (!Mathf.Approximately(Time.timeScale, GameSettings.GameSpeed)) return; // duraklatma menüsü açıksa dokunma
@@ -452,9 +418,7 @@ namespace Shadowbound
 
         void OnDisable() => Restore();
 
-        // ---------- Yapı taşları ----------
-
-        /// <param name="inkCore">Çekirdek parlamak yerine düz, koyu çizilir (gölge saldırısı).</param>
+        // inkCore: çekirdek parlamak yerine düz ve koyu çizilir (gölge saldırısı).
         void StarFlash(Vector3 pos, Color core, Color rim, float size, bool inkCore = false)
         {
             if (inkCore)
@@ -476,7 +440,6 @@ namespace Shadowbound
             front.Sprite.sortingOrder = ParticleOrder + 2;
         }
 
-        /// <summary>Düşmanın üstünde kesik yönünde mor parıltılı kara bir hilal.</summary>
         void CrescentCut(Vector3 chest)
         {
             float angle = ScreenAngle(slashDir) + Random.Range(-15f, 15f);
@@ -531,7 +494,7 @@ namespace Shadowbound
             return p;
         }
 
-        /// <param name="ink">Parlamadan, düz ve koyu çizilir; parlayan ışının önünde durur.</param>
+        // ink: parlamadan düz ve koyu çizilir; parlayan ışının önünde durur.
         void AddBeam(Vector3 from, Vector3 to, Color color, float width, float life, bool ink = false)
         {
             var line = new GameObject("Işın").AddComponent<LineRenderer>();
@@ -584,8 +547,6 @@ namespace Shadowbound
             r.sortingOrder = order;
             return label;
         }
-
-        // ---------- Her kare ----------
 
         void Update()
         {
@@ -733,9 +694,7 @@ namespace Shadowbound
             screenEdge.color = screenEdgeColor.WithAlpha(screenEdgeAlpha);
         }
 
-        // ---------- Doku üretimi ----------
-
-        /// <summary>Keskin kenarlı şekil: işaretli mesafe pozitifse içeride; kenar bir iki piksel yumuşatılır.</summary>
+        // İşaretli mesafe pozitifse içeride; kenar bir iki piksel yumuşatılır.
         static Sprite MakeSprite(int size, System.Func<float, float, float, float> inside) =>
             Build(size, (x, y, r) => Mathf.Clamp01(inside(x, y, r) * size * .5f + .5f));
 
@@ -755,7 +714,6 @@ namespace Shadowbound
             return Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * .5f, size);
         }
 
-        /// <summary>Işın dokusu: enine keskin kenarlı bir bant.</summary>
         static Texture2D BeamTexture()
         {
             const int height = 32;

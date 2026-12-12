@@ -16,14 +16,13 @@ namespace Shadowbound
     {
         public int Seed;
         public bool Won;
-        /// <summary>Oda tur sınırını aştı; bot sıkıştı ya da düşmana ulaşılamadı.</summary>
         public bool TimedOut;
         public readonly List<RoomResult> Rooms = new List<RoomResult>();
         public readonly List<CardId> Cards = new List<CardId>();
         public int LastRoom => Rooms.Count == 0 ? -1 : Rooms[Rooms.Count - 1].Index;
     }
 
-    /// <summary>Bir koşuyu ekransız baştan sona oynatır. Akış GameDirector ile aynıdır.</summary>
+    // Akış GameDirector ile aynıdır.
     public static class RunSimulator
     {
         public const int MaxTurnsPerRoom = 200;

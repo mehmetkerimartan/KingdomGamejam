@@ -5,14 +5,10 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>
-    /// Odanın şekli. Metinden okunur, en üst satır en arkadaki sıradır:
-    /// '.' zemin, '#' engel, '_' boşluk, 'K' şövalye, 'S' gölge,
-    /// '1'-'9' düşman listesindeki sırayla düşmanlar, '^' arka duvardaki çıkış, '>' sağdaki çıkış.
-    /// </summary>
+    // En üst satır en arkadaki sıradır. '.' zemin, '#' engel, '_' boşluk, 'K' şövalye, 'S' gölge,
+    // '1'-'9' düşman listesindeki sırayla düşmanlar, '^' arka duvardaki çıkış, '>' sağdaki çıkış.
     public class RoomMap
     {
-        /// <summary>İki odayı bağlayan köprünün uzunluğu.</summary>
         public const int BridgeLength = 5;
         const int Unreachable = 1000;
 
@@ -47,7 +43,6 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Engelsiz kare oda; testler bunu kullanır.</summary>
         public static RoomMap Open(int size)
         {
             var lines = Enumerable.Repeat(new string('.', size), size).ToArray();
@@ -70,7 +65,6 @@ namespace Shadowbound
 
         public IEnumerable<Vector2Int> Floor() => AllTiles().Where(Walkable);
 
-        /// <summary>Engellerin çevresinden dolaşarak kaç adım sürer.</summary>
         public int Steps(Vector2Int from, Vector2Int to)
         {
             if (!Walkable(from) || !Walkable(to)) return Unreachable;
@@ -98,7 +92,6 @@ namespace Shadowbound
             return field;
         }
 
-        /// <summary>Başlangıç hariç, hedef dahil en kısa yol.</summary>
         public List<Vector2Int> Path(Vector2Int from, Vector2Int to)
         {
             var path = new List<Vector2Int>();
@@ -117,7 +110,6 @@ namespace Shadowbound
                     if (x != 0 || y != 0) yield return new Vector2Int(t.x + x, t.y + y);
         }
 
-        /// <summary>Bu odanın çıkışı diğerinin girişine denk gelsin diye araya konacak mesafe.</summary>
         public Vector2Int OffsetTo(RoomMap next)
         {
             if (Exit == null) throw new InvalidOperationException("Son odanın çıkışı yok.");

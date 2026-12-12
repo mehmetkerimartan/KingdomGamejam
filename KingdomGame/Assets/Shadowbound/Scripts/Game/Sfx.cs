@@ -4,10 +4,8 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Her ses Resources/Sounds altındaki aynı adlı klasörden çalar. Click: arayüz düğmeleri, Cast: büyü.</summary>
     public enum Sound { Move, Cut, Hit, Hurt, Die, Soul, Step, Card, Win, Lose, Click, Cast }
 
-    /// <summary>Resources/Sounds/cut gibi her sesin klasöründen rastgele bir kayıt çalar.</summary>
     [RequireComponent(typeof(AudioSource))]
     public class Sfx : MonoBehaviour
     {

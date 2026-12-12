@@ -8,7 +8,6 @@ using Random = System.Random;
 
 namespace Shadowbound
 {
-    /// <summary>Oyun akışı: girdiyi alır, kuralları çalıştırır, dönen olayları sırayla oynatır.</summary>
     public class GameDirector : MonoBehaviour
     {
         [SerializeField] GameConfig config;
@@ -35,7 +34,6 @@ namespace Shadowbound
         public Battle Battle => battle;
         public RunState Run => run;
         public int RoomIndex { get; private set; }
-        /// <summary>Oyuncunun hamlesi bekleniyor mu.</summary>
         public bool AwaitingMove { get; private set; }
         public bool AwaitingCard { get; private set; }
 
@@ -103,9 +101,6 @@ namespace Shadowbound
             hud.ShowMessage("Vezir düştü", "Katedral sessiz. Şövalye ve gölgesi hâlâ birbirine bağlı.", "Yeniden oyna", () => StartRun(0), "Ana menü", ReturnToMenu);
         }
 
-        // ---------- Menüler ----------
-
-        /// <summary>Koşu sürerken duraklatma menüsünü açar ve zamanı dondurur.</summary>
         public void Pause()
         {
             if (!running || paused || hud.MenuOpen) return;
@@ -121,7 +116,6 @@ namespace Shadowbound
             ApplySpeed();
         }
 
-        /// <summary>Koşuyu bırakır, tahtayı ilk odaya sıfırlar ve ana menüyü açar.</summary>
         public void ReturnToMenu()
         {
             StopAllCoroutines();
@@ -198,7 +192,6 @@ namespace Shadowbound
             else yield return hud.Banner("Oda temizlendi", .6f);
         }
 
-        /// <summary>Kapı açılır; şövalye köprüden geçer, gölgesi ve kamera onu izler.</summary>
         IEnumerator Travel(RoomMap next)
         {
             hud.SetPassEnabled(false);
@@ -232,8 +225,6 @@ namespace Shadowbound
             board.Advance(config.rooms, RoomIndex + 1);
         }
 
-        // ---------- Oyuncu girdisi ----------
-
         IEnumerator PlayerMove()
         {
             pendingEvents = null;
@@ -257,7 +248,6 @@ namespace Shadowbound
             return -1;
         }
 
-        /// <summary>Seçili seçeneğin tıklanabilecek karelerini yakar.</summary>
         void ShowAbilityTargets()
         {
             board.ShowCutPreview(null, new List<Unit>());
@@ -266,7 +256,6 @@ namespace Shadowbound
             if (hovered != null) Hover(hovered);
         }
 
-        /// <summary>1, 2, 3 tuşları veya sol paneldeki seçenek.</summary>
         public void SelectAbility(int index)
         {
             if (!AwaitingMove || index == selectedAbility || !battle.CanUse(index)) return;
@@ -367,10 +356,8 @@ namespace Shadowbound
             else board.ShowCutPreview(null, new List<Unit>());
         }
 
-        /// <summary>
-        /// Farenin gösterdiği kare. Karakterin gövdesi arkasındaki kareyi örter: önce karakterlere bakılır.
-        /// Zemin isabeti seçilebilir bir kareye düşmezse (kolon, kenar) yakındaki seçilebilir kareye yapışır.
-        /// </summary>
+        // Karakterin gövdesi arkasındaki kareyi örter, o yüzden önce karakterlere bakılır.
+        // Kolona ya da kenara tıklanınca yakındaki seçilebilir kareye yapışır.
         Vector2Int? TileUnder(Vector2 screen)
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return null;
@@ -394,7 +381,6 @@ namespace Shadowbound
         const float FigureHeight = 1.35f;
         const float FigureHalfWidth = .38f;
 
-        /// <summary>Ekranda imlecin altında duran karakterin karesi; üst üste binenlerde kameraya yakın olan.</summary>
         Vector2Int? FigureUnder(Vector2 screen)
         {
             Vector2Int? best = null;
@@ -420,8 +406,6 @@ namespace Shadowbound
             board.DrawBond(knight.Chest, shadow.transform.position, aligned);
             fx.BondFlow(knight.Chest, shadow.transform.position + Vector3.up * .08f, aligned && AwaitingMove);
         }
-
-        // ---------- Olayları oynatma ----------
 
         IEnumerator PlayEvents(List<GameEvent> events)
         {
@@ -548,7 +532,7 @@ namespace Shadowbound
 
         void AddUnit(Unit unit) => units[unit] = UnitView.Create(unit, board.UnitsRoot, hud.Font);
 
-        /// <summary>Büyü her yönde ışının sonuna kadar gider; şövalyeye değerse orada patlar.</summary>
+        // Büyü her yönde ışının sonuna kadar gider; şövalyeye değerse orada patlar.
         List<Vector3> BoltEnds(Unit caster, List<Vector2Int> tiles) => tiles
             .GroupBy(t => new Vector2Int(System.Math.Sign(t.x - caster.Pos.x), System.Math.Sign(t.y - caster.Pos.y)))
             .Select(ray => ray.Contains(battle.Knight.Pos) ? battle.Knight.Pos : ray.OrderBy(t => Battle.Distance(t, caster.Pos)).Last())

@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace Shadowbound.Tests
 {
-    /// <summary>
-    /// Kural testleri için GameConfig: asset'in bellekteki kopyası, testlerin dayandığı sayılar sabit.
-    /// Denge ayarı asset'te değişse de kural testleri bozulmaz; asset'e hiçbir şey yazılmaz.
-    /// </summary>
+    // Denge asset'te değişse de kural testleri bozulmaz; asset'e hiçbir şey yazılmaz.
     static class TestConfig
     {
         public static GameConfig Load()

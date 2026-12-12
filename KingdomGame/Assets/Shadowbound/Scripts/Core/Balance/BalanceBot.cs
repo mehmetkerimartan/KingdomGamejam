@@ -5,26 +5,19 @@ using Random = System.Random;
 
 namespace Shadowbound
 {
-    /// <summary>Botun oyun becerisi. Gerçek oyuncular Acemi ile Usta arasında bir yerdedir.</summary>
+    // Gerçek oyuncular Acemi ile Usta arasında bir yerdedir.
     public enum BotSkill
     {
-        /// <summary>Rastgele bir seçenekle rastgele bir kareye gider.</summary>
         Random,
-        /// <summary>En çok düşman kesen seçeneği ve kareyi alır, ileriyi düşünmez.</summary>
         Novice,
-        /// <summary>
-        /// Her hamleyi kopyada turun en iyi devamıyla birlikte oynar, düşmanların cevabından
-        /// sonraki durumu puanlar.
-        /// </summary>
         Expert
     }
 
-    /// <summary>Denge testi için gölgeyi oynayan bot. Kart seçimi her seviyede rastgeledir.</summary>
     public class BalanceBot
     {
         struct BotAction
         {
-            /// <summary>-1: turu bitir.</summary>
+            // -1: turu bitir.
             public int Ability;
             public Vector2Int Tile;
             public bool IsPass => Ability < 0;
@@ -32,7 +25,7 @@ namespace Shadowbound
 
         static readonly BotAction Pass = new BotAction { Ability = -1 };
 
-        /// <summary>Usta bot, ilk elemede en iyi çıkan bu kadar hamlenin devamını da dener.</summary>
+        // Usta bot ilk elemede en iyi çıkan bu kadar hamlenin devamını da dener.
         const int ExpertBranching = 4;
 
         // Puan ağırlıkları: şövalyenin canı her şeyden önemli, sonra düşmanları eritmek.
@@ -54,7 +47,6 @@ namespace Shadowbound
             this.rng = rng;
         }
 
-        /// <summary>Oyuncunun bir hamlesini yapar: bir seçeneği bir kareye kullanmak ya da turu bitirmek.</summary>
         public void PlayMove(Battle battle)
         {
             List<BotAction> options = Options(battle);
@@ -96,7 +88,6 @@ namespace Shadowbound
             return PickBest(options, a => deep.Contains(a) ? Evaluate(battle, a, seed, followUps: 1) : quick[a]);
         }
 
-        /// <summary>Hamleyi kopyada yapar, düşmanlar oynar, ortaya çıkan durumu puanlar.</summary>
         int Evaluate(Battle battle, BotAction action, int seed, int followUps)
         {
             Battle copy = battle.Clone(battle.Run.Clone(), new Random(seed));
@@ -126,7 +117,6 @@ namespace Shadowbound
             return score;
         }
 
-        /// <summary>En yüksek puanlı seçeneği alır; eşitlikte rastgele seçer.</summary>
         BotAction PickBest(List<BotAction> options, System.Func<BotAction, int> score)
         {
             int best = int.MinValue;

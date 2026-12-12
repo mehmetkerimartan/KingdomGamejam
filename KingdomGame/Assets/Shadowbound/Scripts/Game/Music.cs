@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Resources/Music içinden menüde menu, odada dungeon, gothic veya boss parçasını döngüde çalar.</summary>
     [RequireComponent(typeof(AudioSource))]
     public class Music : MonoBehaviour
     {

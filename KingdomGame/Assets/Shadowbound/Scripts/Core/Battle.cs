@@ -6,10 +6,6 @@ using Random = System.Random;
 
 namespace Shadowbound
 {
-    /// <summary>
-    /// Tek bir odanın sıra tabanlı kuralları. Sahne, animasyon veya girdi bilmez;
-    /// her hamle bir olay listesi döndürür.
-    /// </summary>
     public class Battle
     {
         const int MaxVizierMinions = 4;
@@ -35,13 +31,11 @@ namespace Shadowbound
         public Vector2Int Shadow { get; private set; }
         public List<Unit> Enemies { get; } = new List<Unit>();
         public Dictionary<Vector2Int, int> Souls { get; } = new Dictionary<Vector2Int, int>();
-        /// <summary>Bu tur kalan mana; seçenekler bundan düşer, tur sonunda dolar.</summary>
         public int Mana { get; private set; }
         public int MaxMana => Run.MaxMana;
         public IReadOnlyList<AbilityDef> Abilities => config.abilities;
         public bool Cleared { get; private set; }
         public bool Lost => Knight.Hp <= 0;
-        /// <summary>Oyuncu turunu bitirdi mi; true ise sıra şövalye ve düşmanlarda.</summary>
         public bool TurnSpent { get; private set; }
 
         public Battle(GameConfig config, RunState run, RoomDef room, Random rng)
@@ -52,7 +46,7 @@ namespace Shadowbound
             PlanIntents();
         }
 
-        /// <summary>Testler için: her şeyi verilen karelere yerleştirir.</summary>
+        // Testler için: her şeyi verilen karelere yerleştirir.
         public Battle(GameConfig config, RunState run, RoomMap map, Vector2Int knight, Vector2Int shadow,
             IEnumerable<(UnitKind kind, Vector2Int pos)> enemies, Random rng)
             : this(config, run, map, rng)
@@ -77,10 +71,7 @@ namespace Shadowbound
             Mana = run.MaxMana;
         }
 
-        /// <summary>
-        /// Denge botu için: odanın bağımsız kopyası. Kopya verilen koşu durumunu ve zarı kullanır,
-        /// böylece bir hamle asıl oyunu bozmadan denenebilir.
-        /// </summary>
+        // Denge botu hamleleri asıl oyunu bozmadan bu kopyada dener.
         public Battle Clone(RunState run, Random rng) => new Battle(this, run, rng);
 
         Battle(Battle source, RunState run, Random rng)
@@ -121,16 +112,12 @@ namespace Shadowbound
             Target = intent.Target != null && map.TryGetValue(intent.Target, out Unit target) ? target : intent.Target
         };
 
-        // ---------- Oyuncu hamleleri ----------
-
-        /// <summary>Seçenek şu an kullanılabilir mi: manası yetiyor ve tıklanacak bir kare var.</summary>
         public bool CanUse(int ability) =>
             !TurnSpent && !Cleared && ability >= 0 && ability < config.abilities.Count &&
             Mana >= config.abilities[ability].cost && Targets(ability).Count > 0;
 
         public bool AnyUsable => Enumerable.Range(0, config.abilities.Count).Any(CanUse);
 
-        /// <summary>Seçenekle tıklanabilecek kareler: uzatmada gölgenin gideceği, çekmede şövalyenin varacağı kare.</summary>
         public List<Vector2Int> Targets(int ability)
         {
             AbilityDef def = config.abilities[ability];
@@ -139,11 +126,9 @@ namespace Shadowbound
             return ShadowMoves(Run.Reach(def));
         }
 
-        /// <summary>Seçenek bu kareyle kullanılırsa kimler kesilir.</summary>
         public List<Unit> PreviewUse(int ability, Vector2Int tile) =>
             PreviewCut(config.abilities[ability].kind == AbilityKind.Pull ? Shadow : tile);
 
-        /// <summary>Seçeneği kullanır ve manasını düşer. Yapılacak bir şey kalmayınca tur kendiliğinden biter.</summary>
         public List<GameEvent> Use(int ability, Vector2Int tile)
         {
             if (!CanUse(ability) || !Targets(ability).Contains(tile))
@@ -175,7 +160,6 @@ namespace Shadowbound
                 moves.Add(tile);
         }
 
-        /// <summary>Gölge bu kareye giderse kimler kesilir.</summary>
         public List<Unit> PreviewCut(Vector2Int shadowTile)
         {
             List<Vector2Int> tiles = BondTiles(shadowTile);
@@ -203,10 +187,7 @@ namespace Shadowbound
             return events;
         }
 
-        /// <summary>
-        /// Şövalye gölgeden ayrı ve onunla hizadaysa çekilebilir. Gölgeye doğru en fazla reach kare
-        /// (0: gölgeye kadar) gider ve bu yoldaki en uzak boş kareye varır; boş kare yoksa çekilemez.
-        /// </summary>
+        // reach 0 ise gölgeye kadar gider; yoldaki en uzak boş kareye varır.
         public Vector2Int? PullLanding(int reach)
         {
             if (Shadow == Knight.Pos || !IsAligned(Shadow)) return null;
@@ -217,7 +198,6 @@ namespace Shadowbound
             return null;
         }
 
-        /// <summary>Bağ boyunca keser, sonra şövalyeyi gölgeye doğru çeker.</summary>
         List<GameEvent> Pull(int reach)
         {
             var events = new List<GameEvent>();
@@ -233,7 +213,6 @@ namespace Shadowbound
             return events;
         }
 
-        /// <summary>Kesik atar; Zincirleme kartıyla tek kesikte iki ölüm bir mana geri verir.</summary>
         void CutAndChain(Vector2Int shadowTile, List<GameEvent> events)
         {
             int kills = Cut(shadowTile, events);
@@ -241,8 +220,6 @@ namespace Shadowbound
             Mana++;
             events.Add(new GameEvent { Type = GameEventType.ExtraMove, Amount = 1 });
         }
-
-        // ---------- Şövalye ve düşman turu ----------
 
         public KnightPlan PlanKnight()
         {
@@ -298,7 +275,6 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Tur sonu: gölge şövalyenin ayağına geri çekilir, yolundaki ruhları da toplar.</summary>
         void ReturnShadow(List<GameEvent> events)
         {
             Vector2Int from = Shadow;
@@ -364,8 +340,6 @@ namespace Shadowbound
             if (enemy.Pos != from)
                 events.Add(new GameEvent { Type = GameEventType.EnemyMoved, Unit = enemy, From = from, To = enemy.Pos });
         }
-
-        // ---------- Düşman niyetleri ----------
 
         void PlanIntents()
         {
@@ -464,8 +438,6 @@ namespace Shadowbound
         int EnemyTileScore(Unit enemy, Vector2Int tile) =>
             CanAttackFrom(enemy, tile, out _) ? -1 : Approach(tile, Knight.Pos);
 
-        // ---------- Hasar, ruh, oda sonu ----------
-
         int Cut(Vector2Int shadowTile, List<GameEvent> events)
         {
             List<Unit> victims = PreviewCut(shadowTile);
@@ -501,7 +473,6 @@ namespace Shadowbound
             events.Add(new GameEvent { Type = GameEventType.UnitDamaged, Unit = Knight, Amount = enemy.Def.damage, HpAfter = Knight.Hp });
         }
 
-        /// <summary>Kan Bağı kartı gibi koşu seviyesindeki iyileşmeyi savaştaki şövalyeye yansıtır.</summary>
         public void SyncKnightHp() => Knight.Hp = Run.Hp;
 
         void AbsorbSoul(Vector2Int tile, List<GameEvent> events)
@@ -519,8 +490,6 @@ namespace Shadowbound
             foreach (Vector2Int tile in Souls.Keys.ToList()) AbsorbSoul(tile, events);
             events.Add(new GameEvent { Type = GameEventType.RoomCleared });
         }
-
-        // ---------- Tahta yardımcıları ----------
 
         List<Vector2Int> BondTiles(Vector2Int shadowTile)
         {
@@ -547,7 +516,7 @@ namespace Shadowbound
             return length > 0 && (d.x == 0 || d.y == 0 || Math.Abs(d.x) == Math.Abs(d.y));
         }
 
-        /// <summary>Bağ ve saldırılar boşluğun üstünden geçer, engelden geçemez.</summary>
+        // Bağ ve saldırılar boşluğun üstünden geçer, engelden geçemez.
         bool Blocked(Vector2Int a, Vector2Int b) => Between(a, b).Any(Map.IsWall);
 
         List<Vector2Int> Ray(Vector2Int from, Vector2Int dir, int length)

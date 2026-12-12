@@ -5,7 +5,6 @@ using System.Text;
 
 namespace Shadowbound
 {
-    /// <summary>Çok sayıda bot koşusunu oda ve kart bazında özetler.</summary>
     public class BalanceReport
     {
         public class RoomStats
@@ -24,7 +23,7 @@ namespace Shadowbound
         {
             public CardId Id;
             public string Title;
-            /// <summary>Kartı en az bir kez alan koşu sayısı.</summary>
+            // Kartı en az bir kez alan koşu sayısı.
             public int Runs;
             public float WinRate;
         }

@@ -77,7 +77,7 @@ namespace Shadowbound.Tests
             Assert.Greater(Depth(BotSkill.Expert), Depth(BotSkill.Random));
         }
 
-        /// <summary>Denge ölçümü; ayrıntılı rapor için Shadowbound > Denge botu.</summary>
+        // Denge ölçümü; ayrıntılı rapor için Shadowbound > Denge botu.
         [Test]
         public void BalanceReportLogs()
         {

@@ -6,18 +6,15 @@ namespace Shadowbound
 {
     public enum UnitKind { Knight, Skeleton, Goblin, Wizard, Cleric, Spearman, Ogre, Centaur, Vizier }
     public enum Zone { Gothic, Dungeon }
-    /// <summary>Asset'te sayı olarak saklanır: yeni kart sona eklenir, eskisinin yeri değişmez.</summary>
+    // Asset'te sayı olarak saklanır: yeni kart sona eklenir, eskisinin yeri değişmez.
     public enum CardId { SharpBond, LongBond, KnightLeap, Whip, Chain, DeepWell, Execute, BloodBond }
 
     public enum AbilityKind
     {
-        /// <summary>Gölge bulunduğu yerden düz, çapraz veya (At Hamlesi ile) L biçiminde uzanır.</summary>
         Extend,
-        /// <summary>Şövalye bağ boyunca gölgeye doğru çekilir, yoldakiler kesilir.</summary>
         Pull
     }
 
-    /// <summary>Her tur oyuncuya sunulan seçeneklerden biri; tuşu listedeki sırasıdır.</summary>
     [Serializable]
     public class AbilityDef
     {
@@ -29,7 +26,6 @@ namespace Shadowbound
         [Tooltip("Uzatmada gölgenin bir hamlede gidebileceği en uzak kare.")] public int reach = 2;
     }
 
-    /// <summary>Bir karakterin sayıları. Denge ayarı GameConfig asset'inden yapılır.</summary>
     [Serializable]
     public class UnitDef
     {

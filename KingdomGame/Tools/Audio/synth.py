@@ -23,8 +23,6 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Ass
 rng = np.random.default_rng(7)
 
 
-# ---------------------------------------------------------------- temel parçalar
-
 def t_axis(dur):
     return np.arange(int(dur * SR)) / SR
 
@@ -185,8 +183,6 @@ def note(name):
     pitch, octave = name[:-1], int(name[-1])
     return 440 * 2 ** ((names[pitch] + 12 * (octave + 1) - 69) / 12)
 
-
-# ---------------------------------------------------------------- efektler
 
 def sfx_move(v):
     """Gölgenin kayışı: süzgeçten geçen nefesli bir hışırtı ve altında koyu bir uğultu."""
@@ -355,8 +351,6 @@ def build_sfx():
             write_wav(os.path.join(folder, name + (".wav" if v == 0 else f"_{v + 1}.wav")), x)
         print("ses", name, VARIANTS[name])
 
-
-# ---------------------------------------------------------------- müzik
 
 class Track:
     """Döngü uzunluğunda stereo bir tuval; taşan kuyruk başa sarılır, döngü dikişsiz olur."""

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace Shadowbound
 {
-    /// <summary>Odalar arasında taşınan ilerleme: can, XP ve alınan kartlar.</summary>
     public class RunState
     {
         readonly GameConfig config;
@@ -21,7 +20,6 @@ namespace Shadowbound
             Hp = MaxHp;
         }
 
-        /// <summary>Denge botu için: bağımsız kopya.</summary>
         public RunState Clone()
         {
             var copy = new RunState(config) { Hp = Hp, Xp = Xp, CardsTaken = CardsTaken };
@@ -33,7 +31,6 @@ namespace Shadowbound
         public bool CardReady => Xp >= XpNeeded && AvailableCards().Count > 0;
 
         public int CutDamage => config.cutDamage + Stacks(CardId.SharpBond);
-        /// <summary>Uzatma seçeneğinde gölgenin gidebileceği en uzak kare; Uzun Bağ her seçeneği uzatır.</summary>
         public int Reach(AbilityDef ability) => ability.reach + Stacks(CardId.LongBond);
         public int BondLength => config.bondLength + Stacks(CardId.LongBond);
         public int MaxMana => config.manaPerTurn + Stacks(CardId.DeepWell);
