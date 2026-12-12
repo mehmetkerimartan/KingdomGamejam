@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Oda prefab'ının kökünde durur: odanın havası (ışık, sis, kadraj) ve çıkış kapısı.</summary>
     public class RoomView : MonoBehaviour
     {
         [Header("Hava")]
@@ -23,7 +22,6 @@ namespace Shadowbound
         [SerializeField] Transform gate;
         [SerializeField] float gateRise = 2.2f;
 
-        /// <summary>Bu odadan diğerine geçerken havayı t oranında karıştırır.</summary>
         public void ApplyMood(Camera view, Light sun, RoomView next = null, float t = 0)
         {
             RoomView to = next != null ? next : this;

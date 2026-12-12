@@ -7,11 +7,8 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>
-    /// Shadowbound > Denge botu: GameConfig'teki değerlerle oyunu bota oynatır ve odaların zorluğunu raporlar.
-    /// Komut satırı: Unity -batchmode -projectPath . -executeMethod Shadowbound.BalanceWindow.RunFromCommandLine
-    /// -balanceRuns 300 -balanceOut rapor.txt
-    /// </summary>
+    // Komut satırı: Unity -batchmode -projectPath . -executeMethod Shadowbound.BalanceWindow.RunFromCommandLine
+    //   -balanceRuns 300 -balanceOut rapor.txt
     public class BalanceWindow : EditorWindow
     {
         const string ConfigPath = "Assets/Shadowbound/Config/GameConfig.asset";
@@ -90,7 +87,6 @@ namespace Shadowbound
             return text.ToString();
         }
 
-        /// <summary>Toplu çalıştırma: raporu -balanceOut dosyasına yazar ve Unity'yi kapatır.</summary>
         public static void RunFromCommandLine()
         {
             string[] args = Environment.GetCommandLineArgs();

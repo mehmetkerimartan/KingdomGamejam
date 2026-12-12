@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>
-    /// Oyuncu: şövalyenin ayağından yere akan gölge. Ucunda şövalye çiziminin yere yatık siyah silueti
-    /// ve parlayan gözleri durur; aradaki karanlık şerit şövalyeye bağlı kalır.
-    /// </summary>
     public class ShadowView : MonoBehaviour
     {
         const int StreamPoints = 16;
@@ -15,7 +11,6 @@ namespace Shadowbound
         SpriteRenderer ring;
         SpriteRenderer silhouette;
         SpriteRenderer[] eyes;
-        // Mor parıltılı kenar ve üstündeki karanlık çekirdek.
         LineRenderer[] stream;
         Material streamMaterial;
         Transform knight;
@@ -55,7 +50,6 @@ namespace Shadowbound
             BuildStream();
         }
 
-        /// <summary>Yere yatık, ucundan ucuna akan karanlık şerit.</summary>
         void BuildStream()
         {
             // Sprite malzemesinin kopyası ayrı saydamlık dokusu bekler; yalnızca shader'ını alıyoruz.
@@ -96,7 +90,6 @@ namespace Shadowbound
                 for (int x = 0; x < w; x++)
                 {
                     float v = (y + .5f) / h * 2 - 1, u = (float)x / w;
-                    // Kenarlar yumuşak; boyuna dalgalı damarlar akışı belli eder.
                     float edge = Mathf.Clamp01((1 - Mathf.Abs(v)) * 3f);
                     float vein = .78f + .22f * Mathf.Sin((u * 6 + v * .7f) * Mathf.PI * 2) * Mathf.Sin((u * 2 - v * .4f) * Mathf.PI * 2 + 1.3f);
                     tex.SetPixel(x, y, new Color(1, 1, 1, edge * vein));
@@ -134,7 +127,6 @@ namespace Shadowbound
             Vector3 span = b - a;
             float length = span.magnitude;
 
-            // Hafif kıvrılarak akar; uçlar yerinde kalır.
             Vector3 side = Vector3.Cross(Vector3.up, span / length);
             for (int i = 0; i < StreamPoints; i++)
             {
@@ -154,7 +146,6 @@ namespace Shadowbound
             return null;
         }
 
-        /// <summary>Hedefi belli bir mesafeden izler; hedef yok olunca durur.</summary>
         public IEnumerator Trail(Transform target, float distance)
         {
             while (target != null)
@@ -166,17 +157,13 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Şövalyenin ayağından kareye doğru uzanır.</summary>
         public IEnumerator Slide(Vector2Int to, float duration)
         {
             Vector3 a = transform.position, b = ViewUtil.World(to);
             yield return ViewUtil.Tween(duration, t => transform.position = Vector3.Lerp(a, b, ViewUtil.EaseOut(t)));
         }
 
-        /// <summary>
-        /// Tur sonunda şerit boyunca şövalyenin ayağına geri çekilir; silueti yere sinip
-        /// şövalyenin dibinde yeniden doğrulur.
-        /// </summary>
+        // Tur sonunda çağrılır.
         public IEnumerator Retract(Vector2Int knightTile, float duration = .3f)
         {
             Vector3 a = transform.position, b = ViewUtil.World(knightTile);

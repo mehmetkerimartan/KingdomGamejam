@@ -4,11 +4,9 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Tahta, bölüm dekoru, kare vurguları, yerdeki ruhlar ve bağ çizgisi.</summary>
     public class BoardView : MonoBehaviour
     {
-        // Gidilebilen kare: ince mor çerçeve. Kesen kare: dolu, parlak mor ve nabız gibi atan.
-        // Tehlikeli kare: kırmızı çizgili. Farenin üstündeki kare beyaz parlar.
+        // İpucu ve nasıl oynanır yazıları bu renklere dayanıyor: mor gidilir, parlak mor keser, kırmızı tehlike.
         static readonly Color MoveFill = new Color(.5f, .28f, 1f, .24f);
         static readonly Color MoveEdge = new Color(.8f, .62f, 1f, 1f);
         static readonly Color CutFill = new Color(.93f, .8f, 1f, .92f);
@@ -23,7 +21,6 @@ namespace Shadowbound
         readonly List<SpriteRenderer> moveMarks = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> dangerMarks = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> cutMarks = new List<SpriteRenderer>();
-        // Nabız gibi atan işaretler ve asıl renkleri.
         readonly List<(SpriteRenderer mark, Color color, float scale)> pulsing = new List<(SpriteRenderer, Color, float)>();
         readonly Dictionary<Vector2Int, Transform> souls = new Dictionary<Vector2Int, Transform>();
 
@@ -36,7 +33,6 @@ namespace Shadowbound
 
         public Transform UnitsRoot { get; private set; }
         public RoomView Room { get; private set; }
-        /// <summary>Çıkışın ötesinde bekleyen oda; son odada null.</summary>
         public RoomView NextRoom { get; private set; }
 
         void Awake()
@@ -58,7 +54,6 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Oynanan odadan sonrakine t oranında geçen ışık, sis ve uçurum rengi.</summary>
         public void ApplyMood(Camera view, Light sun, float t = 0)
         {
             Room.ApplyMood(view, sun, NextRoom, t);
@@ -81,9 +76,6 @@ namespace Shadowbound
             return l;
         }
 
-        // ---------- Oda kurulumu ----------
-
-        /// <summary>Yolu bu odadan başlatır; bir sonraki oda da ileride görünür.</summary>
         public void Open(List<RoomDef> path, int index)
         {
             StopAllCoroutines();
@@ -95,7 +87,6 @@ namespace Shadowbound
             NextRoom = SpawnNext(path, index);
         }
 
-        /// <summary>Sonraki odayı oynanan oda yapar. Geride kalan görünür kalır, ondan önceki silinir.</summary>
         public void Advance(List<RoomDef> path, int index)
         {
             ClearUnits();
@@ -121,8 +112,6 @@ namespace Shadowbound
             bond.enabled = false;
             ClearMarks();
         }
-
-        // ---------- Vurgular ----------
 
         public void ShowMoves(IEnumerable<Vector2Int> tiles, System.Func<Vector2Int, int> cutCount)
         {
@@ -152,7 +141,6 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Farenin üstündeki gidilebilen kare ve oraya gidince kesilecek düşmanlar.</summary>
         public void ShowCutPreview(Vector2Int? shadowTile, IEnumerable<Unit> victims)
         {
             Clear(cutMarks);
@@ -225,8 +213,6 @@ namespace Shadowbound
             list.Clear();
         }
 
-        // ---------- Ruhlar ve bağ ----------
-
         public void AddSoul(Vector2Int tile)
         {
             if (souls.ContainsKey(tile)) return;
@@ -252,7 +238,6 @@ namespace Shadowbound
             Destroy(soul.gameObject);
         }
 
-        /// <summary>Bağı her karede şövalye ile gölge arasına gerer; hizadayken parlar.</summary>
         public void DrawBond(Vector3 knight, Vector3 shadow, bool aligned)
         {
             bond.enabled = true;

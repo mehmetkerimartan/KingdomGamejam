@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Görüntü tarafının ortak yardımcıları: kare-dünya dönüşümü, basit hareketler, renkler.</summary>
     public static class ViewUtil
     {
         public const float CameraPitch = 35f;
@@ -17,11 +16,10 @@ namespace Shadowbound
 
         static Sprite square, disc, frame, fill, hatch;
 
-        /// <summary>Karakter çizimi: Resources/Characters/goblin_attack.png gibi. Dosya yoksa null döner.</summary>
+        // Resources/Characters/goblin_attack.png gibi; dosya yoksa null.
         public static Sprite Pose(UnitKind kind, string pose) =>
             Resources.Load<Sprite>($"Characters/{kind.ToString().ToLowerInvariant()}_{pose}");
 
-        /// <summary>Oynanan odanın (0,0) karesinin dünyadaki yeri.</summary>
         public static Vector3 Origin { get; set; }
 
         public static Vector3 World(Vector2Int tile, float y = 0f) => Origin + new Vector3(tile.x, y, tile.y);
@@ -31,7 +29,6 @@ namespace Shadowbound
 
         public static Sprite Square => square != null ? square : square = MakeSprite(8, (x, y) => 1f);
         public static Sprite Disc => disc != null ? disc : disc = MakeSprite(64, (x, y) => Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 16f));
-        /// <summary>Kare işaretleri: köşesi yuvarlak çerçeve, dolgu ve çizgili tehlike dolgusu.</summary>
         public static Sprite Frame => frame != null ? frame : frame = MakeSprite(64, (x, y) => { float d = RoundBox(x, y); return Edge(-d) * Edge(d + .17f); });
         public static Sprite Fill => fill != null ? fill : fill = MakeSprite(64, (x, y) => Edge(-RoundBox(x, y)));
         public static Sprite Hatch => hatch != null ? hatch : hatch = MakeSprite(128, (x, y) =>
