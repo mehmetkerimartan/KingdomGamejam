@@ -28,6 +28,10 @@ namespace Shadowbound
         RoomView previousRoom;
         LineRenderer knightPlan;
         SpriteRenderer knightStep;
+        RoomDarkness darkness;
+        RoomMap roomMap, nextMap;
+        Camera view;
+        float moodT;
 
         public Transform UnitsRoot { get; private set; }
         public RoomView Room { get; private set; }
@@ -42,6 +46,7 @@ namespace Shadowbound
             knightStep.transform.rotation = Quaternion.Euler(90, 0, 0);
             knightStep.transform.localScale = Vector3.one * .34f;
             HideKnightPlan();
+            darkness = new RoomDarkness(transform, knightStep.sharedMaterial.shader);
             for (int i = 0; i < 9; i++)
             {
                 SpriteRenderer layer = ViewUtil.NewSprite("Uçurum karanlığı", transform, ViewUtil.Square, Color.black, -20);
@@ -54,6 +59,8 @@ namespace Shadowbound
         public void ApplyMood(Camera view, Light sun, float t = 0)
         {
             Room.ApplyMood(view, sun, NextRoom, t);
+            this.view = view;
+            moodT = t;
             for (int i = 0; i < abyss.Count; i++)
             {
                 abyss[i].color = view.backgroundColor.WithAlpha(.2f);
@@ -81,6 +88,7 @@ namespace Shadowbound
                 if (room != null) Destroy(room.gameObject);
             ViewUtil.Origin = Vector3.zero;
             Room = Instantiate(rooms[index], transform);
+            roomMap = new RoomMap(path[index].map);
             NextRoom = SpawnNext(path, index);
         }
 
@@ -91,14 +99,38 @@ namespace Shadowbound
             previousRoom = Room;
             Room = NextRoom;
             ViewUtil.Origin = Room.transform.position;
+            roomMap = nextMap;
+            moodT = 0;
             NextRoom = SpawnNext(path, index);
         }
 
         RoomView SpawnNext(List<RoomDef> path, int index)
         {
-            if (index + 1 >= path.Count) return null;
-            Vector2Int offset = new RoomMap(path[index].map).OffsetTo(new RoomMap(path[index + 1].map));
+            nextMap = index + 1 < path.Count ? new RoomMap(path[index + 1].map) : null;
+            if (nextMap == null) return null;
+            Vector2Int offset = roomMap.OffsetTo(nextMap);
             return Instantiate(rooms[index + 1], ViewUtil.World(offset), Quaternion.identity, transform);
+        }
+
+        void LateUpdate()
+        {
+            if (view == null || Room == null) { darkness.Hide(); return; }
+            Rect area = Area(Room, roomMap);
+            float height = Room.transform.position.y;
+            if (NextRoom != null && moodT > 0)
+            {
+                Rect next = Area(NextRoom, nextMap);
+                area = Rect.MinMaxRect(Mathf.Lerp(area.xMin, next.xMin, moodT), Mathf.Lerp(area.yMin, next.yMin, moodT),
+                    Mathf.Lerp(area.xMax, next.xMax, moodT), Mathf.Lerp(area.yMax, next.yMax, moodT));
+                height = Mathf.Lerp(height, NextRoom.transform.position.y, moodT);
+            }
+            darkness.Place(view, area, height);
+        }
+
+        static Rect Area(RoomView room, RoomMap map)
+        {
+            Vector3 o = room.transform.position;
+            return new Rect(o.x - .5f, o.z - .5f, map.Width, map.Height);
         }
 
         void ClearUnits()

@@ -62,7 +62,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
 | Menüler ve ayarlar | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; Duygu'nun isteği ve yönlendirmesiyle |
-| Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini, odalardaki alçak taş duvarlar, korkuluklar ve çevredeki kamp, mangal, fener köşeleri de aynı paketlerin parçalarıyla kuruldu |
+| Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini, odalardaki alçak taş duvarlar, korkuluklar ve çevredeki kamp, mangal, fener köşeleri de aynı paketlerin parçalarıyla kuruldu; odanın dışını karartan perde ve kenar kararması kodla yapıldı |
 | Kare işaretleri, gölgeler ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri, oyuncunun yerdeki esnek gölgesi, düşmanların yer gölgeleri ve karakterlerin ince beyaz konturu (shader) kodla çizilen basit şekiller. Şövalye, kılıç, goblinler ve taş takımın çizimi; kılıcın salınımı, taşın fırlatılması ve karakterlerin nefes alması kodla yapıldı |
 | Geçici görsel | Claude Code | Prototipteki karakterler kodla üretildi; takımın çizimleriyle değiştiriliyor |
 | Efektler | Claude Code | Kesik, hasar, ölüm, ruh, büyü topu ve bağ efektleri; parçacıklar, ışık parlamaları ve sayılar kodla çizilen basit şekillerden. Renkler ve tarz Berke'nin yönlendirmesiyle |
