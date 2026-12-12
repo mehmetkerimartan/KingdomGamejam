@@ -28,6 +28,10 @@ namespace Shadowbound
         public event Action PassClicked;
         public event Action RecallClicked;
         public event Action PauseClicked;
+        /// <summary>Sol paneldeki bir seçeneğe tıklandı; sıfırdan başlayan sırası (0, 1, 2).</summary>
+#pragma warning disable CS0067 // Sol panel yazılınca tetiklenecek.
+        public event Action<int> AbilityClicked;
+#pragma warning restore CS0067
 
         public void Build()
         {
@@ -111,6 +115,16 @@ namespace Shadowbound
             recallButton.gameObject.SetActive(owned);
             recallButton.interactable = usable;
             recallText.text = cooldown > 0 ? $"Geri Çağır  ({cooldown} tur)" : "Geri Çağır  [R]";
+        }
+
+        /// <summary>
+        /// Sol paneldeki tur seçeneklerini ve mana göstergesini günceller. Dizilerin hepsi aynı uzunlukta ve aynı sırada.
+        /// usable: manası yetiyor ve şu an kullanılabilir mi (yetmeyen sönük durur).
+        /// selected: seçili seçeneğin sırası, seçili yoksa -1.
+        /// Şimdilik boş: panel bu imzayla yazılacak, çağıran taraf değişmeyecek.
+        /// </summary>
+        public void SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana)
+        {
         }
 
         public void SetTooltip(Unit unit)
