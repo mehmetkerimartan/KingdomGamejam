@@ -24,6 +24,11 @@ namespace Shadowbound
         Battle battle;
         ShadowView shadow;
         Fx fx;
+        TurnTrack track;
+        WallFade walls;
+        Quaternion baseView;
+        float viewYaw, turnFrom, turnTo, turnTime = -1;
+        readonly List<SpriteRenderer> stepMarks = new List<SpriteRenderer>();
         Vector3 cameraHome;
         Vector2Int? hovered;
         List<GameEvent> pendingEvents;
@@ -41,6 +46,9 @@ namespace Shadowbound
         {
             hud.Build();
             fx = Fx.Create(view, hud.Font);
+            track = TurnTrack.Create(hud.Font);
+            walls = WallFade.Create(view);
+            baseView = view.transform.rotation;
             hud.PassClicked += RequestPass;
             hud.AbilityClicked += SelectAbility;
             hud.PauseClicked += Pause;
@@ -61,20 +69,74 @@ namespace Shadowbound
             ApplySpeed();
             hud.CloseMenus();
             hud.CloseOverlay();
+            ClearStepMarks();
             hud.HideBanner();
             rng = new Random();
             run = new RunState(config);
             StartCoroutine(PlayRun(firstRoom));
         }
 
+        // Odaların kadrajı prefab'larda; hepsini aynı oranda yaklaştırırız ki kareler büyük görünsün.
+        // 1.15'in üstünde büyük odaların kenar kareleri ekrandan taşıyor.
+        const float ZoomIn = 1.15f;
+
+        void ApplyMood(float t = 0)
+        {
+            board.ApplyMood(view, sun, t);
+            view.orthographicSize /= ZoomIn;
+        }
+
         void OpenPath(int room)
         {
             board.Open(config.rooms, room);
-            board.ApplyMood(view, sun);
-            view.transform.position = cameraHome = CameraAt(board.Room);
+            ApplyMood();
+            view.transform.position = cameraHome = CameraAt(board.Room, room);
+            walls.SetRoom(board.Room, new RoomMap(config.rooms[room].map));
         }
 
-        Vector3 CameraAt(RoomView room) => room.transform.position + room.focus - view.transform.forward * 40f;
+        // Odanın kadrajı varsayılan açıya göre; kamera dönünce aynı kadraj tahtanın ortası çevresinde döner.
+        Vector3 CameraAt(RoomView room, int index)
+        {
+            var map = new RoomMap(config.rooms[index].map);
+            Vector3 center = room.transform.position + new Vector3((map.Width - 1) / 2f, 0, (map.Height - 1) / 2f);
+            Vector3 focus = room.transform.position + room.focus;
+            Vector3 look = center + Quaternion.Euler(0, viewYaw, 0) * (focus - center);
+            return look - view.transform.forward * 40f;
+        }
+
+        // Q/E: kamera tahtanın çevresinde 90 derece döner. Yalnızca oyuncunun sırasında; kamera başka işteyken değil.
+        const float TurnDuration = .45f;
+
+        void ReadTurnKeys(Keyboard keys)
+        {
+            if (turnTime >= 0 || !(AwaitingMove || AwaitingCard) || board.Room == null) return;
+            // Q saat yönünde, E tersine.
+            int dir = keys.qKey.wasPressedThisFrame ? 1 : keys.eKey.wasPressedThisFrame ? -1 : 0;
+            if (dir == 0) return;
+            turnFrom = viewYaw;
+            turnTo = viewYaw + dir * 90f;
+            turnTime = 0;
+            sfx.Play(Sound.Move);
+        }
+
+        void TurnView()
+        {
+            if (turnTime < 0) return;
+            turnTime += Time.unscaledDeltaTime;
+            float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(turnTime / TurnDuration));
+            SetViewYaw(Mathf.Lerp(turnFrom, turnTo, k));
+            if (k < 1f) return;
+            turnTime = -1;
+            SetViewYaw(Mathf.Repeat(turnTo, 360f));
+        }
+
+        void SetViewYaw(float yaw)
+        {
+            viewYaw = yaw;
+            view.transform.rotation = Quaternion.Euler(0, yaw, 0) * baseView;
+            ViewUtil.ViewYaw = ViewUtil.CameraYaw + yaw;
+            if (board.Room != null) view.transform.position = cameraHome = CameraAt(board.Room, RoomIndex);
+        }
 
         IEnumerator PlayRun(int firstRoom)
         {
@@ -88,6 +150,7 @@ namespace Shadowbound
                     music.Stop();
                     sfx.Play(Sound.Lose);
                     hud.ShowBattle(false);
+            track.Show(false);
                     hud.ShowMessage("Bağ koptu", $"Şövalye {RoomIndex + 1}. odada düştü ve gölgesi de söndü.", "Yeniden başla", () => StartRun(0), "Ana menü", ReturnToMenu);
                     yield break;
                 }
@@ -98,6 +161,7 @@ namespace Shadowbound
             music.Stop();
             sfx.Play(Sound.Win);
             hud.ShowBattle(false);
+            track.Show(false);
             hud.ShowMessage("Vezir düştü", "Katedral sessiz. Şövalye ve gölgesi hâlâ birbirine bağlı.", "Yeniden oyna", () => StartRun(0), "Ana menü", ReturnToMenu);
         }
 
@@ -127,9 +191,13 @@ namespace Shadowbound
             shadow = null;
             units.Clear();
             music.Stop();
+            ClearStepMarks();
+            turnTime = -1;
+            if (viewYaw != 0) SetViewYaw(0);
             hud.CloseOverlay();
             hud.HideBanner();
             hud.ShowBattle(false);
+            track.Show(false);
             OpenPath(0);
             music.PlayMenu();
             hud.ShowMainMenu(() => StartRun(0));
@@ -153,6 +221,7 @@ namespace Shadowbound
             fx.SetZone(room.zone);
             music.EnterRoom(room);
             battle = new Battle(config, run, room, rng);
+            walls.SetRoom(board.Room, battle.Map);
             AddUnit(battle.Knight);
             float delay = .2f;
             foreach (Unit enemy in battle.Enemies)
@@ -165,6 +234,8 @@ namespace Shadowbound
             shadow.transform.position = ViewUtil.World(battle.Shadow);
 
             hud.ShowBattle(true);
+            track.Show(true);
+            track.SetOrder(battle.Knight, battle.Enemies);
             hud.SetRoom($"Oda {RoomIndex + 1}/{config.rooms.Count}  ·  {room.title}");
             hud.SetHint("");
             hud.SetTooltip(null);
@@ -177,6 +248,8 @@ namespace Shadowbound
 
             while (!battle.Cleared && !battle.Lost)
             {
+                // Her tur gölgeyle başlar; adım seçili kalmasın.
+                selectedAbility = FirstUsable();
                 while (!battle.TurnSpent && !battle.Cleared)
                 {
                     yield return PlayerMove();
@@ -184,7 +257,7 @@ namespace Shadowbound
                 }
                 if (battle.Cleared) break;
                 hud.SetHint("Şövalye ve düşmanlar oynuyor");
-                yield return PlayEvents(battle.ResolveWorld());
+                yield return PlayWorld(battle.ResolveWorld());
                 yield return OfferCards();
             }
             hud.SetHint("");
@@ -197,6 +270,7 @@ namespace Shadowbound
             hud.SetPassEnabled(false);
             hud.SetTooltip(null);
             board.ClearMarks();
+            ClearStepMarks();
             sfx.Play(Sound.Move);
             yield return board.Room.OpenGate();
 
@@ -210,14 +284,14 @@ namespace Shadowbound
 
             UnitView knight = units[battle.Knight];
             const float stepTime = .15f;
-            Vector3 from = cameraHome, to = CameraAt(board.NextRoom);
+            Vector3 from = cameraHome, to = CameraAt(board.NextRoom, RoomIndex + 1);
             Coroutine trail = StartCoroutine(shadow.Trail(knight.transform, 1f));
             Coroutine walk = StartCoroutine(knight.Walk(steps, stepTime));
             yield return ViewUtil.Tween(steps.Count * stepTime + .2f, t =>
             {
                 float k = Mathf.SmoothStep(0, 1, t);
                 view.transform.position = cameraHome = Vector3.Lerp(from, to, k);
-                board.ApplyMood(view, sun, k);
+                ApplyMood(k);
             });
             yield return walk;
             StopCoroutine(trail);
@@ -230,12 +304,14 @@ namespace Shadowbound
             pendingEvents = null;
             if (!battle.CanUse(selectedAbility)) selectedAbility = FirstUsable();
             AwaitingMove = true;
+            track.SetOrder(battle.Knight, battle.Enemies);
             ShowAbilityTargets();
             board.ShowKnightPlan(battle.PlanKnight(), battle.Knight.Pos);
             hud.SetPassEnabled(true);
             RefreshAbilities();
             while (pendingEvents == null) yield return null;
             board.ClearPlayerMarks();
+            ClearStepMarks();
             hud.SetPassEnabled(false);
             RefreshAbilities();
             yield return PlayEvents(pendingEvents);
@@ -248,12 +324,61 @@ namespace Shadowbound
             return -1;
         }
 
+        int StepWaiting()
+        {
+            if (StepSelected) return -1;
+            for (int i = 0; i < battle.Abilities.Count; i++)
+                if (battle.Abilities[i].kind == AbilityKind.Step && battle.CanUse(i) && battle.Targets(i).Count > 0) return i;
+            return -1;
+        }
+
+        bool StepSelected => selectedAbility >= 0 && battle.Abilities[selectedAbility].kind == AbilityKind.Step;
+
         void ShowAbilityTargets()
         {
             board.ShowCutPreview(null, new List<Unit>());
-            if (selectedAbility < 0) board.ShowMoves(new List<Vector2Int>(), _ => 0);
+            ClearStepMarks();
+            if (selectedAbility < 0 || StepSelected) board.ShowMoves(new List<Vector2Int>(), _ => 0);
             else board.ShowMoves(battle.Targets(selectedAbility), t => battle.PreviewUse(selectedAbility, t).Count);
+            if (StepSelected) ShowStepMarks(battle.Targets(selectedAbility));
+            string space = StepWaiting() >= 0 ? "Boşluk: şövalyeye geç" : "Boşluk: turu bitir";
+            if (StepSelected) track.Highlight(battle.Knight, $"Sıra sende: şövalyeyi bir kare yürüt   ·   {space}");
+            else track.Highlight(TurnTrack.ShadowKey, $"Sıra sende: gölgeyi oynat   ·   {space}");
             if (hovered != null) Hover(hovered);
+        }
+
+        // Şövalyenin gidebileceği kareler mavi: gölgenin mor karelerinden ayrılsın, sıranın şövalyede olduğu belli olsun.
+        static readonly Color StepFill = new Color(.2f, .55f, 1f, .26f);
+        static readonly Color StepEdge = new Color(.55f, .85f, 1f, 1f);
+        static readonly Color StepCutFill = new Color(.72f, .9f, 1f, .9f);
+        static readonly Color StepCutEdge = new Color(.94f, .99f, 1f, 1f);
+        static readonly Color StepRim = new Color(.02f, .06f, .14f, .9f);
+        const float StepMarkSize = .86f;
+
+        void ShowStepMarks(List<Vector2Int> tiles)
+        {
+            foreach (Vector2Int tile in tiles)
+            {
+                bool cuts = battle.PreviewUse(selectedAbility, tile).Count > 0;
+                StepMark(tile, ViewUtil.Frame, StepRim, StepMarkSize + .08f, -8);
+                StepMark(tile, ViewUtil.Fill, cuts ? StepCutFill : StepFill, StepMarkSize, -7);
+                StepMark(tile, ViewUtil.Frame, cuts ? StepCutEdge : StepEdge, StepMarkSize, -6);
+            }
+        }
+
+        void StepMark(Vector2Int tile, Sprite shape, Color color, float size, int order)
+        {
+            SpriteRenderer r = ViewUtil.NewSprite("Adım", board.transform, shape, color, order);
+            r.transform.SetPositionAndRotation(ViewUtil.World(tile, .008f), Quaternion.Euler(90, 0, 0));
+            r.transform.localScale = Vector3.one * size;
+            stepMarks.Add(r);
+        }
+
+        void ClearStepMarks()
+        {
+            foreach (SpriteRenderer r in stepMarks)
+                if (r != null) Destroy(r.gameObject);
+            stepMarks.Clear();
         }
 
         public void SelectAbility(int index)
@@ -271,9 +396,16 @@ namespace Shadowbound
                 Commit(battle.Use(selectedAbility, tile));
         }
 
+        // Boşluk önce gölge sırasını bitirip şövalyenin adımına geçer; mana harcanmadan kalabilir. İkinci Boşluk turu bitirir.
         public void RequestPass()
         {
             if (!AwaitingMove) return;
+            int step = StepWaiting();
+            if (step >= 0)
+            {
+                SelectAbility(step);
+                return;
+            }
             battle.Pass();
             Commit(new List<GameEvent>());
         }
@@ -309,6 +441,7 @@ namespace Shadowbound
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnEscape();
             if (hud.MenuOpen) return;
+            TurnView();
             ReadKeys();
             if (battle != null) ReadPointer();
         }
@@ -317,6 +450,7 @@ namespace Shadowbound
         {
             Keyboard keys = Keyboard.current;
             if (keys == null) return;
+            ReadTurnKeys(keys);
             if (AwaitingCard)
             {
                 if (keys.digit1Key.wasPressedThisFrame) PickCard(0);
@@ -402,9 +536,64 @@ namespace Shadowbound
         void LateUpdate()
         {
             if (battle == null || shadow == null || !units.TryGetValue(battle.Knight, out UnitView knight) || knight == null) return;
-            bool aligned = battle.IsAligned(battle.Shadow);
+            bool aligned = battle.BondTaut(battle.Shadow);
             board.DrawBond(knight.Chest, shadow.transform.position, aligned);
             fx.BondFlow(knight.Chest, shadow.transform.position + Vector3.up * .08f, aligned && AwaitingMove);
+        }
+
+        // Kamera sırası gelen karaktere kayar ve hafifçe yaklaşır; karakter kamera yerine oturunca oynar.
+        const float FocusZoom = 1.1f, FocusPull = .6f, FocusTime = .35f;
+
+        IEnumerator PlayWorld(List<GameEvent> events)
+        {
+            Vector3 home = cameraHome;
+            float size = view.orthographicSize;
+            Unit actor = null;
+            foreach (GameEvent e in events)
+            {
+                Unit next = Actor(e);
+                if (next != null && next != actor && units.ContainsKey(next))
+                {
+                    if (actor != null) yield return new WaitForSeconds(.12f);
+                    actor = next;
+                    track.Highlight(actor, actor == battle.Knight ? "Şövalye saldırıyor" : $"Sıra: {actor.Def.displayName}");
+                    yield return MoveCamera(Focus(home, units[actor].transform.position), size / FocusZoom);
+                }
+                yield return PlayEvent(e);
+            }
+            if (actor != null)
+            {
+                yield return new WaitForSeconds(.15f);
+                yield return MoveCamera(home, size);
+            }
+            RefreshHud();
+        }
+
+        // Çağırılan iskeletin değil çağıranın sırasıdır.
+        Unit Actor(GameEvent e) => e.Type switch
+        {
+            GameEventType.KnightAttacked or GameEventType.EnemyMoved or GameEventType.EnemyAttacked
+                or GameEventType.EnemyLeaped or GameEventType.EnemyHealed => e.Unit,
+            GameEventType.EnemySummoned => battle.Enemies.Find(u => u.Kind == UnitKind.Vizier),
+            _ => null
+        };
+
+        Vector3 Focus(Vector3 home, Vector3 target)
+        {
+            Vector3 look = home + view.transform.forward * 40f;
+            return Vector3.Lerp(look, target, FocusPull) - view.transform.forward * 40f;
+        }
+
+        IEnumerator MoveCamera(Vector3 to, float size)
+        {
+            Vector3 from = cameraHome;
+            float fromSize = view.orthographicSize;
+            yield return ViewUtil.Tween(FocusTime, t =>
+            {
+                float k = Mathf.SmoothStep(0, 1, t);
+                view.transform.position = cameraHome = Vector3.Lerp(from, to, k);
+                view.orthographicSize = Mathf.Lerp(fromSize, size, k);
+            });
         }
 
         IEnumerator PlayEvents(List<GameEvent> events)
@@ -562,8 +751,8 @@ namespace Shadowbound
         }
 
         const string Tutorial =
-            "Gölge şövalyenin ayağından uzanır. Hizaya gelince aradaki düşmanlar kesilir.\n" +
-            "Kırmızı karelere düşman vuracak. Boşluk: turu bitir, gölge geri döner.";
+            "Gölge şövalyenin ayağından uzanır; bağ değdiği her düşmanı keser.\n" +
+            "Manayı bitirmen gerekmez: Boşluk ile şövalyeye geç, bir kare yürüt. Kırmızı karelere düşman vuracak.";
 
         void RefreshHud()
         {

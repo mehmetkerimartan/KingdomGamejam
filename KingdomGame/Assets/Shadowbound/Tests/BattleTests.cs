@@ -25,8 +25,8 @@ namespace Shadowbound.Tests
         Battle Make(Vector2Int knight, Vector2Int shadow, params (UnitKind, Vector2Int)[] enemies) =>
             new Battle(config, run, RoomMap.Open(8), knight, shadow, enemies, new Random(1));
 
-        // Seçenekler: 0 kısa uzat (1 mana, 2 kare), 1 çek (1 mana), 2 uzun uzat (2 mana, 4 kare).
-        const int Short = 0, Pull = 1, Long = 2;
+        // Seçenekler: 0 kısa uzat (1 mana, 2 kare), 1 çek (1 mana), 2 uzun uzat (2 mana, 4 kare), 3 adım (bedava, turda bir).
+        const int Short = 0, Pull = 1, Long = 2, Step = 3;
 
         [Test]
         public void TurnStartsWithShadowAtKnightsFeetAndFullMana()
@@ -46,11 +46,30 @@ namespace Shadowbound.Tests
             Assert.AreEqual(2, battle.EnemyAt(T(3, 1)).Hp);
             Assert.AreEqual(2, battle.EnemyAt(T(7, 7)).Hp);
             Assert.AreEqual(0, battle.Mana);
-            Assert.IsTrue(battle.TurnSpent, "mana bitince tur kendiliğinden biter");
+            Assert.IsFalse(battle.TurnSpent, "mana bitti ama adım hakkı duruyor");
+            battle.Use(Step, T(1, 2));
+            Assert.IsTrue(battle.TurnSpent, "mana da adım da bitince tur kendiliğinden biter");
         }
 
         [Test]
-        public void UnalignedShadowDoesNotCutAndTurnGoesOn()
+        public void SlantedBondCutsWhatItTouches()
+        {
+            Battle battle = Make(T(1, 1), T(2, 2), (UnitKind.Skeleton, T(2, 1)), (UnitKind.Ogre, T(7, 7)));
+            Assert.IsFalse(battle.IsAligned(T(4, 2)));
+            CollectionAssert.AreEqual(new[] { battle.EnemyAt(T(2, 1)) }, battle.PreviewUse(Long, T(4, 2)));
+            battle.Use(Long, T(4, 2));
+            Assert.IsNull(battle.EnemyAt(T(2, 1)), "hizada olmasa da bağ değdiğini keser");
+        }
+
+        [Test]
+        public void DiagonalBondDoesNotCutTilesItOnlyGrazesAtTheCorner()
+        {
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Skeleton, T(2, 1)), (UnitKind.Skeleton, T(1, 2)), (UnitKind.Ogre, T(7, 7)));
+            CollectionAssert.IsEmpty(battle.PreviewUse(Long, T(4, 4)));
+        }
+
+        [Test]
+        public void BondThatMissesEveryoneDoesNotCutAndTurnGoesOn()
         {
             Battle battle = Make(T(1, 1), T(1, 3), (UnitKind.Skeleton, T(2, 1)), (UnitKind.Ogre, T(7, 7)));
             battle.Use(Short, T(2, 3));
@@ -135,7 +154,7 @@ namespace Shadowbound.Tests
             battle.Use(Short, T(2, 4));
             battle.Use(Pull, T(2, 4));
             Assert.AreEqual(T(2, 4), battle.Knight.Pos);
-            Assert.IsTrue(battle.TurnSpent);
+            battle.Pass();
             battle.ResolveWorld();
             Assert.AreEqual(run.MaxHp, battle.Knight.Hp);
         }
@@ -148,6 +167,116 @@ namespace Shadowbound.Tests
             battle.ResolveWorld();
             Assert.AreEqual(3, battle.Enemies[0].Hp);
             Assert.AreEqual(run.MaxHp - 1, battle.Knight.Hp);
+        }
+
+        [Test]
+        public void KnightNoLongerWalksOnHisOwn()
+        {
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Ogre, T(6, 6)));
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(T(1, 1), battle.Knight.Pos);
+            Assert.IsNull(battle.PlanKnight().AttackTarget);
+        }
+
+        [Test]
+        public void StepMovesKnightOneTileOncePerTurnForFree()
+        {
+            Battle battle = Make(T(3, 3), T(3, 3), (UnitKind.Ogre, T(7, 7)));
+            Assert.AreEqual(8, battle.Targets(Step).Count);
+            Assert.IsFalse(battle.Targets(Step).Contains(T(3, 5)), "adım tek kare");
+            battle.Use(Step, T(4, 4));
+            Assert.AreEqual(T(4, 4), battle.Knight.Pos);
+            Assert.AreEqual(T(4, 4), battle.Shadow, "ayaktaki gölge şövalyeyle yürür");
+            Assert.AreEqual(config.manaPerTurn, battle.Mana);
+            Assert.IsFalse(battle.CanUse(Step), "turda bir adım");
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.IsTrue(battle.CanUse(Step), "yeni turda adım hakkı geri gelir");
+        }
+
+        [Test]
+        public void StepIntoLineWithShadowCutsBetween()
+        {
+            Battle battle = Make(T(1, 2), T(3, 1), (UnitKind.Skeleton, T(2, 1)), (UnitKind.Ogre, T(7, 7)));
+            Assert.IsFalse(battle.IsAligned(battle.Shadow));
+            CollectionAssert.AreEqual(new[] { battle.EnemyAt(T(2, 1)) }, battle.PreviewUse(Step, T(1, 1)));
+            battle.Use(Step, T(1, 1));
+            Assert.IsNull(battle.EnemyAt(T(2, 1)), "şövalye yürüyünce gerilen bağ keser");
+            Assert.AreEqual(T(3, 1), battle.Shadow, "dışarıdaki gölge yerinde kalır");
+        }
+
+        [Test]
+        public void EnemyWalkingOntoAlignedBondIsCut()
+        {
+            Battle battle = Make(T(1, 1), T(1, 6), (UnitKind.Ogre, T(2, 4)), (UnitKind.Ogre, T(7, 7)));
+            Unit walker = battle.EnemyAt(T(2, 4));
+            battle.Pass();
+            List<GameEvent> events = battle.ResolveWorld();
+            Assert.AreEqual(T(1, 3), walker.Pos);
+            Assert.AreEqual(walker.MaxHp - run.CutDamage, walker.Hp, "hizadaki bağa yürüyen kesilir");
+            Assert.AreEqual(1, events.Count(e => e.Type == GameEventType.BondCut));
+        }
+
+        [Test]
+        public void EnemyWalkingOntoSlantedBondIsCut()
+        {
+            Battle battle = Make(T(1, 1), T(3, 6), (UnitKind.Ogre, T(3, 4)), (UnitKind.Ogre, T(7, 7)));
+            Unit walker = battle.EnemyAt(T(3, 4));
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(T(2, 3), walker.Pos);
+            Assert.AreEqual(walker.MaxHp - run.CutDamage, walker.Hp, "eğik bağa yürüyen de kesilir");
+        }
+
+        [Test]
+        public void EnemyWalkingBesideTheBondIsNotCut()
+        {
+            Battle battle = Make(T(1, 1), T(1, 6), (UnitKind.Ogre, T(3, 4)), (UnitKind.Ogre, T(7, 7)));
+            Unit walker = battle.EnemyAt(T(3, 4));
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(T(2, 3), walker.Pos);
+            Assert.AreEqual(walker.MaxHp, walker.Hp, "bağın yanından geçen kesilmez");
+        }
+
+        [Test]
+        public void EnemyAlreadyCutIsNotCutAgainWhileWalkingAlongTheBond()
+        {
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Ogre, T(1, 4)), (UnitKind.Ogre, T(7, 7)));
+            Unit walker = battle.EnemyAt(T(1, 4));
+            battle.Use(Long, T(1, 5));
+            Assert.AreEqual(walker.MaxHp - run.CutDamage, walker.Hp);
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(T(1, 3), walker.Pos);
+            Assert.AreEqual(walker.MaxHp - run.CutDamage, walker.Hp, "bağdan çıkmadan yeniden kesilmez");
+        }
+
+        [Test]
+        public void EnemyIsCutAgainOnlyAfterLeavingTheBond()
+        {
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Ogre, T(2, 1)), (UnitKind.Ogre, T(7, 7)));
+            Unit ogre = battle.EnemyAt(T(2, 1));
+            int cut = run.CutDamage;
+            battle.Use(Short, T(3, 1));
+            Assert.AreEqual(ogre.MaxHp - cut, ogre.Hp, "ilk değişte kesilir");
+            CollectionAssert.IsEmpty(battle.PreviewUse(Short, T(3, 2)), "bağ hâlâ üstünde, önizleme de kesik göstermez");
+            battle.Use(Short, T(3, 3));
+            Assert.AreEqual(ogre.MaxHp - cut, ogre.Hp, "çapraz bağ ona değmiyor, kesik yok ama bağdan çıktı");
+            CollectionAssert.AreEqual(new[] { ogre }, battle.PreviewUse(Step, T(1, 0)));
+            battle.Use(Step, T(1, 0));
+            Assert.AreEqual(ogre.MaxHp - 2 * cut, ogre.Hp, "çıkıp yeniden değince tekrar kesilir");
+        }
+
+        [Test]
+        public void StepCannotStretchTheBondPastItsLength()
+        {
+            Battle battle = Make(T(4, 4), T(4, 4), (UnitKind.Ogre, T(5, 5)));
+            battle.Use(Long, T(0, 4));
+            Assert.IsFalse(battle.Targets(Step).Contains(T(5, 4)));
+            Assert.IsTrue(battle.Targets(Step).Contains(T(3, 4)));
+            Assert.IsFalse(battle.Targets(Step).Contains(T(5, 5)), "düşmanın üstüne basılmaz");
         }
 
         [Test]

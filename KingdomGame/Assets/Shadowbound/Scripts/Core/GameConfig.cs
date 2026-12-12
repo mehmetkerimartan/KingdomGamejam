@@ -12,7 +12,8 @@ namespace Shadowbound
     public enum AbilityKind
     {
         Extend,
-        Pull
+        Pull,
+        Step
     }
 
     [Serializable]
@@ -67,11 +68,13 @@ namespace Shadowbound
         public List<AbilityDef> abilities = new List<AbilityDef>
         {
             new AbilityDef { kind = AbilityKind.Extend, title = "Uzat", cost = 1, reach = 2,
-                description = "Gölgeyi {0} kareye kadar uzat. Şövalyeyle hizaya gelirse aradakiler kesilir." },
+                description = "Gölgeyi {0} kareye kadar uzat. Bağın değdiği düşmanlar kesilir." },
             new AbilityDef { kind = AbilityKind.Pull, title = "Çek", cost = 1, reach = 0,
                 description = "Şövalyeyi bağ boyunca gölgeye doğru çek. Yoldaki düşmanlar kesilir." },
             new AbilityDef { kind = AbilityKind.Extend, title = "Uzun uzat", cost = 2, reach = 4,
-                description = "Gölgeyi {0} kareye kadar uzat. Şövalyeyle hizaya gelirse aradakiler kesilir." }
+                description = "Gölgeyi {0} kareye kadar uzat. Bağın değdiği düşmanlar kesilir." },
+            new AbilityDef { kind = AbilityKind.Step, title = "Adım", cost = 0, reach = 1,
+                description = "Şövalyeyi bir kare yürüt, turda bir kez. Bağ gerilir, değdiği düşmanlar kesilir." }
         };
 
         [Header("Gölge ve bağ")]

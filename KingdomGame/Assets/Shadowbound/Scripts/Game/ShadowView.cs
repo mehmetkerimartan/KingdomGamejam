@@ -122,7 +122,7 @@ namespace Shadowbound
 
             // Gözler başın üstünde, kameraya dönük.
             Vector3 eyeAt = spine[Segments] + Vector3.up * .06f;
-            eyes.SetPositionAndRotation(eyeAt, Quaternion.Euler(ViewUtil.CameraPitch, ViewUtil.CameraYaw, 0));
+            eyes.SetPositionAndRotation(eyeAt, Quaternion.Euler(ViewUtil.CameraPitch, ViewUtil.ViewYaw, 0));
             if (Time.time > nextBlink + .12f) nextBlink = Time.time + Random.Range(1.5f, 4f);
             bool closed = Time.time > nextBlink;
             foreach (SpriteRenderer eye in eyeDots) eye.enabled = !closed;

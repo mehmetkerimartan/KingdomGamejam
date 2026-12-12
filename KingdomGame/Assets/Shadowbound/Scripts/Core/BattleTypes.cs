@@ -22,6 +22,8 @@ namespace Shadowbound
         public int Hp;
         public int MaxHp;
         public int TurnCount;
+        // Bağ bu düşmanı kesti ve düşman hâlâ bağın üstünde; bağdan tamamen çıkana kadar yeniden kesilmez.
+        public bool BondMarked;
         public Intent Intent = new Intent();
         public bool Alive => Hp > 0;
     }

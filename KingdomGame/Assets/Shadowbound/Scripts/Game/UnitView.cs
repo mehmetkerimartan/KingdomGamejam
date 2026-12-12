@@ -69,7 +69,7 @@ namespace Shadowbound
 
             body = new GameObject("Gövde").transform;
             body.SetParent(transform, false);
-            body.localRotation = Quaternion.Euler(0, ViewUtil.CameraYaw, 0);
+            body.localRotation = Quaternion.Euler(0, ViewUtil.ViewYaw, 0);
             pose = new GameObject("Duruş").transform;
             pose.SetParent(body, false);
             breathPhase = Random.Range(0f, Mathf.PI * 2f);
@@ -285,6 +285,7 @@ namespace Shadowbound
 
         void Update()
         {
+            body.localRotation = Quaternion.Euler(0, ViewUtil.ViewYaw, 0);
             float t = Time.time * 2.1f + breathPhase;
             float breath = Mathf.Sin(t) * .016f;
             pose.localScale = new Vector3(facing * (1f - breath * .6f), 1f + breath, 1f);

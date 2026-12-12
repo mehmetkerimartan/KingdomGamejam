@@ -8,6 +8,8 @@ namespace Shadowbound
     {
         public const float CameraPitch = 35f;
         public const float CameraYaw = 45f;
+        // Q/E ile dönen kameranın o anki açısı; çizimler buna döner. Işık ve gölge yönü CameraYaw'da kalır.
+        public static float ViewYaw { get; set; } = CameraYaw;
 
         public static readonly Color Violet = new Color(0.66f, 0.42f, 1f);
         public static readonly Color Danger = new Color(1f, 0.16f, 0.14f);

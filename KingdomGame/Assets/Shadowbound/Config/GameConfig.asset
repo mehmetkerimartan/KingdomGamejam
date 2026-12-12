@@ -16,8 +16,8 @@ MonoBehaviour:
   abilities:
   - kind: 0
     title: Uzat
-    description: "G\xF6lgeyi {0} kareye kadar uzat. \u015E\xF6valyeyle hizaya gelirse
-      aradakiler kesilir."
+    description: "G\xF6lgeyi {0} kareye kadar uzat. Ba\u011F\u0131n de\u011Fdi\u011Fi
+      d\xFC\u015Fmanlar kesilir."
     cost: 1
     reach: 2
   - kind: 1
@@ -28,14 +28,20 @@ MonoBehaviour:
     reach: 0
   - kind: 0
     title: Uzun uzat
-    description: "G\xF6lgeyi {0} kareye kadar uzat. \u015E\xF6valyeyle hizaya gelirse
-      aradakiler kesilir."
+    description: "G\xF6lgeyi {0} kareye kadar uzat. Ba\u011F\u0131n de\u011Fdi\u011Fi
+      d\xFC\u015Fmanlar kesilir."
     cost: 2
     reach: 4
+  - kind: 2
+    title: "Ad\u0131m"
+    description: "\u015E\xF6valyeyi bir kare y\xFCr\xFCt, turda bir kez. Ba\u011F
+      gerilir, de\u011Fdi\u011Fi d\xFC\u015Fmanlar kesilir."
+    cost: 0
+    reach: 1
   bondLength: 4
   cutDamage: 2
   bloodBondHeal: 4
-  healBetweenRooms: 4
+  healBetweenRooms: 2
   firstCardXp: 3
   extraXpPerCard: 1
   units:
@@ -43,7 +49,7 @@ MonoBehaviour:
     displayName: "\u015E\xF6valye"
     description: "Kendi oynar: biti\u015Fikteki d\xFC\u015Fmana vurur, yoksa en yak\u0131na
       y\xFCr\xFCr."
-    hp: 14
+    hp: 12
     damage: 1
     range: 1
     steps: 1
@@ -52,7 +58,7 @@ MonoBehaviour:
     displayName: "\u0130skelet"
     description: "Biti\u015Fik kareye vurur."
     hp: 3
-    damage: 2
+    damage: 3
     range: 1
     steps: 1
     xp: 1
@@ -60,7 +66,7 @@ MonoBehaviour:
     displayName: Goblin
     description: "Turda 2 kare ko\u015Far, biti\u015Fik kareye vurur."
     hp: 3
-    damage: 2
+    damage: 3
     range: 1
     steps: 2
     xp: 1
@@ -68,7 +74,7 @@ MonoBehaviour:
     displayName: "B\xFCy\xFCc\xFC"
     description: "\xC7apraz \xE7izgide 4 kareye b\xFCy\xFC atar."
     hp: 3
-    damage: 2
+    damage: 3
     range: 4
     steps: 1
     xp: 2
@@ -77,23 +83,23 @@ MonoBehaviour:
     description: "Yaral\u0131 dostunu 2 iyile\u015Ftirir. Yoksa \xE7aprazda 3 kareye
       vurur."
     hp: 4
-    damage: 2
+    damage: 3
     range: 3
     steps: 1
     xp: 2
   - kind: 5
     displayName: "M\u0131zrakl\u0131 muhaf\u0131z"
     description: "D\xFCz \xE7izgide 2 kareye m\u0131zrak saplar."
-    hp: 6
-    damage: 2
+    hp: 7
+    damage: 3
     range: 2
     steps: 1
     xp: 3
   - kind: 6
     displayName: "Sopal\u0131 ogre"
     description: "Yava\u015Ft\u0131r. \xD6n\xFCndeki 3 kareye 2 hasar vurur."
-    hp: 8
-    damage: 3
+    hp: 9
+    damage: 4
     range: 1
     steps: 1
     xp: 3
@@ -101,8 +107,8 @@ MonoBehaviour:
     displayName: At
     description: "L \xE7izerek z\u0131plar, indi\u011Fi yere ve d\xF6rt kom\u015Fusuna
       3 hasar verir. Sonra bir tur dinlenir."
-    hp: 18
-    damage: 4
+    hp: 20
+    damage: 5
     range: 0
     steps: 0
     xp: 5
@@ -110,8 +116,8 @@ MonoBehaviour:
     displayName: Vezir
     description: "Bir tur d\xFCz, bir tur \xE7apraz b\xFCt\xFCn \xE7izgilere vurur.
       \xDC\xE7\xFCnc\xFC turda iskelet \xE7a\u011F\u0131r\u0131r."
-    hp: 22
-    damage: 2
+    hp: 25
+    damage: 3
     range: 8
     steps: 0
     xp: 5

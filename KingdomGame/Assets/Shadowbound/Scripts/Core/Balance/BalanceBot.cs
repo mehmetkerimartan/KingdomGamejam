@@ -36,6 +36,8 @@ namespace Shadowbound
         const int EnemyHpWeight = 12;
         const int EnemyCountWeight = 20;
         const int XpWeight = 4;
+        // Şövalye kendi yürümediği için bot onu düşmana yaklaştırmayı da ister.
+        const int DistanceWeight = 3;
 
         readonly Random rng;
 
@@ -53,11 +55,24 @@ namespace Shadowbound
             BotAction choice = Skill switch
             {
                 BotSkill.Random => options[rng.Next(options.Count)],
-                BotSkill.Novice => PickBest(options, a => a.IsPass ? -1 : battle.PreviewUse(a.Ability, a.Tile).Count),
+                BotSkill.Novice => PickBest(options, a => NoviceScore(battle, a)),
                 _ => PickExpert(battle, options)
             };
             Apply(battle, choice);
         }
+
+        // Acemi en çok keseni seçer; adımda kesik yoksa en yakın düşmana yürür.
+        static int NoviceScore(Battle battle, BotAction action)
+        {
+            if (action.IsPass) return -1000;
+            int cuts = battle.PreviewUse(action.Ability, action.Tile).Count * 100;
+            return battle.Abilities[action.Ability].kind == AbilityKind.Step
+                ? cuts - NearestEnemy(battle, action.Tile)
+                : cuts;
+        }
+
+        static int NearestEnemy(Battle battle, Vector2Int from) =>
+            battle.Enemies.Count == 0 ? 0 : battle.Enemies.Min(e => battle.Map.Steps(from, e.Pos));
 
         public CardId PickCard(List<CardDef> offer) => offer[rng.Next(offer.Count)].id;
 
@@ -107,6 +122,7 @@ namespace Shadowbound
             if (battle.Lost) return LostScore;
             int score = battle.Knight.Hp * KnightHpWeight + battle.Run.Xp * XpWeight;
             if (battle.Cleared) return score + ClearedBonus;
+            score -= NearestEnemy(battle, battle.Knight.Pos) * DistanceWeight;
             foreach (Unit enemy in battle.Enemies)
             {
                 score -= enemy.Hp * EnemyHpWeight + EnemyCountWeight;

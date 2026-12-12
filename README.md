@@ -6,15 +6,16 @@ Kingdom Jam 2026 (11–13 Aralık 2026) için Unity ile geliştirilen oyun.
 
 **Shadowbound** (geçici ad), tema: The Bond.
 
-Bir şövalyenin gölgesisin. Şövalye kendi başına savaşır; sen onunla aynı düz veya çapraz çizgide durduğunda aranızdaki bağ gerilir ve arada kalan bütün düşmanları keser. Yenilen düşmanların gölgelerini emip kart seçersin.
+Bir şövalyenin gölgesisin. Şövalye yanına gelen düşmana kendi başına vurur, yürüyüşünü ise sen yönetirsin; şövalyeden uzaklaştığında aranızdaki bağ gerilir ve hangi açıda olursa olsun değdiği bütün düşmanları keser. Düşmanların sırasında biri yürüyerek gergin bağa basarsa o da kesilir. Bağın kestiği düşman, bağdan tamamen çıkmadan ikinci kez kesilmez. Yalnızca Çek düz ya da çapraz hat ister. Yenilen düşmanların gölgelerini emip kart seçersin.
 
-Her tur gölge şövalyenin ayağından başlar ve 2 mana dolar. Mana yettikçe seçenekleri istediğin kadar kullanırsın; tur bitince gölge şövalyeye geri döner:
+Her tur gölge şövalyenin ayağından başlar ve 2 mana dolar. Mana yettikçe seçenekleri istediğin kadar kullanırsın, şövalyeyi de turda bir kare yürütebilirsin; tur bitince gölge şövalyeye geri döner:
 
 | Tuş | Seçenek | Mana | İş |
 |-----|---------|------|----|
 | 1 | Uzat | 1 | Gölgeyi 2 kareye kadar uzat |
 | 2 | Çek | 1 | Şövalyeyi bağ boyunca gölgeye çek, yoldakiler kesilir |
 | 3 | Uzun uzat | 2 | Gölgeyi 4 kareye kadar uzat |
+| 4 | Adım | 0 | Şövalyeyi bir kare yürüt, turda bir kez; gerilen bağ değdiği düşmanları keser |
 
 Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes/Main.unity` sahnesini oynat.
 
@@ -33,9 +34,10 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 
 | Girdi | İş |
 |-------|----|
-| 1, 2, 3 | Seçenek seç: Uzat, Çek, Uzun uzat |
+| 1, 2, 3, 4 | Seçenek seç: Uzat, Çek, Uzun uzat, Adım |
 | Sol tık | Seçili seçeneği mor kareye kullan (karakterin gövdesine tıklamak da olur) |
-| Boşluk | Turu bitir |
+| Boşluk | Gölgeyi bırakıp şövalyenin adımına geç (mana kalsa da olur); bir daha basınca turu bitir. Mana ve adım bitince tur kendiliğinden biter |
+| Q, E | Kamerayı tahtanın çevresinde 90° döndür; önü kapatan duvarlar saydamlaşır (deneysel) |
 | 1, 2, 3 (kart ekranında) | Kart seç |
 | Esc | Duraklat; menüdeyken geri |
 | F1–F7 | İlgili odadan başla (yalnızca editör ve geliştirme build'i) |
@@ -85,7 +87,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
-| RPG Audio (gölge hareketi, kesik, kart) | Kenney, https://kenney.nl/assets/rpg-audio | CC0 |
+| RPG Audio (gölge hareketi, kesik, vuruşun kesik katmanı, kart) | Kenney, https://kenney.nl/assets/rpg-audio | CC0 |
 | Impact Sounds (vuruş, şövalyenin hasarı, ölüm, adım) | Kenney, https://kenney.nl/assets/impact-sounds | CC0 |
 | Interface Sounds (tıklama, ruh, büyü) | Kenney, https://kenney.nl/assets/interface-sounds | CC0 |
 | Music Jingles (kazanma, kaybetme) | Kenney, https://kenney.nl/assets/music-jingles | CC0 |
