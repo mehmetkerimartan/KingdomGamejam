@@ -9,7 +9,6 @@ using UnityEngine.Rendering.Universal;
 
 namespace Shadowbound.EditorTools
 {
-    /// <summary>Main sahnesini prefab'lardan kurar.</summary>
     public static class PrototypeBuilder
     {
         const string Root = "Assets/Shadowbound";
@@ -66,7 +65,7 @@ namespace Shadowbound.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>Prefab varsa dokunmadan sahneye koyar, yoksa bileşenlerle ilk halini oluşturur.</summary>
+        // Prefab varsa dokunmadan sahneye koyar; elle yapılan ayarlar kaybolmasın.
         static GameObject PrefabInstance(string name, Transform parent, Action<GameObject> build)
         {
             string path = $"{Root}/Prefabs/{name}.prefab";
@@ -115,7 +114,6 @@ namespace Shadowbound.EditorTools
         }
     }
 
-    /// <summary>Resources/Characters içine atılan her çizimi doğru ölçü ve pivotla içe aktarır.</summary>
     class CharacterArtImporter : AssetPostprocessor
     {
         void OnPreprocessTexture()
@@ -132,7 +130,8 @@ namespace Shadowbound.EditorTools
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Custom;
-            settings.spritePivot = new Vector2(.5f, .125f);
+            // Karakterin pivotu ayak tabanında; ayrı çizilen kılıcınki kabzada, vuruşta oradan döner.
+            settings.spritePivot = assetPath.EndsWith("_sword.png") ? new Vector2(.517f, .326f) : new Vector2(.5f, .125f);
             importer.SetTextureSettings(settings);
         }
     }

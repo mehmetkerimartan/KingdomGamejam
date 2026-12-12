@@ -4,14 +4,13 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Kameraya dönük 2D karakter, can göstergesi ve niyet işareti.</summary>
     public class UnitView : MonoBehaviour
     {
         const float Scale = 0.8f;
         const float PipSize = 0.13f;
         const float SwordScale = 0.5f;
         // Kılıcın kabzası, gövdenin baktığı yandaki el hizasında.
-        static readonly Vector3 SwordRest = new Vector3(.4f, .5f, -.02f);
+        static readonly Vector3 SwordRest = new Vector3(.4f, .72f, -.02f);
         const float SwordTilt = -14f;
 
         Sprite idle, attack, hurt;
@@ -31,7 +30,7 @@ namespace Shadowbound
         float barWidth;
 
         public Unit Unit { get; private set; }
-        /// <summary>Gösterilen can; iyileşme miktarını hesaplamak için.</summary>
+        // İyileşmede kaç can geldiği bundan hesaplanır.
         public int Hp { get; private set; }
         public Vector3 Chest => transform.position + Vector3.up * 0.55f;
 
@@ -163,7 +162,6 @@ namespace Shadowbound
                 transform.position = Vector3.Lerp(a, b, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * height));
         }
 
-        /// <summary>Verilen noktalardan adım adım geçer.</summary>
         public IEnumerator Walk(IEnumerable<Vector3> path, float stepTime)
         {
             foreach (Vector3 b in path)
@@ -175,7 +173,6 @@ namespace Shadowbound
             }
         }
 
-        /// <summary>Oda başında yerdeki karanlıktan doğrulur; Melt'in tersi.</summary>
         public IEnumerator Rise(float delay)
         {
             body.localScale = new Vector3(1.3f, 0, 1);
@@ -196,7 +193,6 @@ namespace Shadowbound
             if (attack != null) sprite.sprite = attack;
             if (sword != null)
             {
-                // Önce geriye kalkar, sonra hedefe doğru savrulur.
                 yield return ViewUtil.Tween(.09f, t => swing = ViewUtil.EaseOut(t));
                 yield return ViewUtil.Tween(.2f, t =>
                 {
@@ -216,7 +212,7 @@ namespace Shadowbound
             float breath = Mathf.Sin(t) * .016f;
             pose.localScale = new Vector3(facing * (1f - breath * .6f), 1f + breath, 1f);
             if (sword == null) return;
-            // Beklerken hafifçe süzülüp salınır; vuruşta swing kılıcı yay boyunca döndürür.
+            // swing: 1 geriye kalkmış, negatif öne savrulmuş.
             float sway = Mathf.Sin(t * .8f) * 5f;
             sword.localPosition = SwordRest + new Vector3(-swing * .08f, Mathf.Sin(t * .8f + 1f) * .03f - Mathf.Abs(swing) * .04f, 0);
             sword.localRotation = Quaternion.Euler(0, 0, SwordTilt + sway + swing * 45f);
@@ -233,7 +229,6 @@ namespace Shadowbound
             sprite.sprite = idle;
         }
 
-        /// <summary>Ölen karakter kararıp yere, kendi gölgesine erir.</summary>
         public IEnumerator Melt()
         {
             intentText.text = "";
