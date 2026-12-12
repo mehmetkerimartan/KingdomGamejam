@@ -17,8 +17,8 @@ namespace Shadowbound
         [SerializeField] Font font;
 
         Transform root;
-        Text roomText, hpText, xpText, hintText, cardsText, tooltipText, bannerText, recallText;
-        RectTransform hpFill, xpFill, tooltip;
+        Text roomText, xpText, hintText, cardsText, tooltipText, bannerText, recallText;
+        RectTransform xpFill, tooltip;
         Button passButton, recallButton;
         CanvasGroup battleGroup, bannerGroup;
         GameObject overlay;
@@ -43,21 +43,19 @@ namespace Shadowbound
             RectTransform battle = Rect("Savaş", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             battleGroup = battle.gameObject.AddComponent<CanvasGroup>();
 
-            RectTransform status = Box("Durum", battle, TopLeft, new Vector2(40, -40), new Vector2(430, 178));
-            hpText = Label(status, "", 26, TextAnchor.MiddleLeft, TopLeft, new Vector2(22, -12), new Vector2(386, 36));
-            hpFill = Bar(status, new Vector2(22, -52), new Color(.8f, .2f, .22f));
-            xpText = Label(status, "", 26, TextAnchor.MiddleLeft, TopLeft, new Vector2(22, -90), new Vector2(386, 36));
-            xpFill = Bar(status, new Vector2(22, -130), ViewUtil.Violet);
+            RectTransform status = Box("Durum", battle, TopLeft, new Vector2(40, -40), new Vector2(430, 96));
+            xpText = Label(status, "", 26, TextAnchor.MiddleLeft, TopLeft, new Vector2(22, -12), new Vector2(386, 36));
+            xpFill = Bar(status, new Vector2(22, -52), ViewUtil.Violet);
 
-            cardsText = Label(battle, "", 24, TextAnchor.UpperLeft, TopLeft, new Vector2(46, -240), new Vector2(430, 420));
+            cardsText = Label(battle, "", 24, TextAnchor.UpperLeft, TopLeft, new Vector2(46, -158), new Vector2(430, 420));
             cardsText.color = new Color(.82f, .74f, 1f);
 
             RectTransform roomBox = Box("Oda", battle, new Vector2(.5f, 1), new Vector2(0, -18), new Vector2(560, 58));
             roomText = Label(roomBox, "", 32, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(560, 58));
             hintText = Label(battle, "", 28, TextAnchor.MiddleCenter, new Vector2(.5f, 0), new Vector2(0, 30), new Vector2(1060, 84));
 
-            passButton = MakeButton(battle, "Turu geç  [Boşluk]", new Vector2(1, 0), new Vector2(-40, 40), new Vector2(330, 72), () => PassClicked?.Invoke());
-            recallButton = MakeButton(battle, "Geri Çağır  [R]", new Vector2(1, 0), new Vector2(-40, 126), new Vector2(330, 72), () => RecallClicked?.Invoke());
+            passButton = MakeButton(battle, "Turu geç  [Boşluk]", new Vector2(1, 0), new Vector2(-284, 40), new Vector2(330, 72), () => PassClicked?.Invoke());
+            recallButton = MakeButton(battle, "Geri Çağır  [R]", new Vector2(1, 0), new Vector2(-284, 126), new Vector2(330, 72), () => RecallClicked?.Invoke());
             recallText = recallButton.GetComponentInChildren<Text>();
 
             MakeButton(battle, "Menü  [Esc]", new Vector2(1, 1), new Vector2(-40, -40), new Vector2(230, 64), () => PauseClicked?.Invoke());
@@ -72,6 +70,7 @@ namespace Shadowbound
             bannerGroup.blocksRaycasts = false;
 
             BuildHand(battle);
+            BuildOrbs(battle);
             BuildMenuRoot();
             ShowBattle(false);
         }
@@ -86,11 +85,7 @@ namespace Shadowbound
         public void SetHint(string text) => hintText.text = text;
         public void SetPassEnabled(bool enabled) => passButton.interactable = enabled;
 
-        public void SetHp(int hp, int max)
-        {
-            hpText.text = $"Şövalye  {hp}/{max}";
-            hpFill.anchorMax = new Vector2((float)hp / max, 1);
-        }
+        public void SetHp(int hp, int max) => hpOrb.Set(hp, max);
 
         public void SetXp(int xp, int needed)
         {

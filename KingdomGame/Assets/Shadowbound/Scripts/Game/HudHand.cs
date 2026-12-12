@@ -6,8 +6,8 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    // Savaş ekranının altındaki kart eli ve mana taşları. Her yetenek bir kart:
-    // tıklanan ya da 1-2-3 ile seçilen kart öne çıkar, harcayacağı mana taşları parlar.
+    // Savaş ekranının altındaki kart eli. Tıklanan ya da 1-2-3 ile seçilen kart öne çıkar,
+    // harcayacağı mana sağ alttaki kürede altın renkle görünür.
     public partial class HudView
     {
         const float CardWidth = 200, CardHeight = 280, CardGap = 18, CardSunk = -62;
@@ -17,14 +17,10 @@ namespace Shadowbound
         static readonly Color CardRimSelected = new Color(.88f, .76f, 1f);
         static readonly Color CardRimIdle = new Color(.32f, .29f, .36f);
         static readonly Color ManaCore = new Color(.36f, .2f, .74f);
-        static readonly Color ManaFull = new Color(.62f, .42f, 1f);
-        static readonly Color ManaSpent = new Color(.17f, .13f, .23f);
         static readonly Color ManaPreview = new Color(1f, .78f, .3f);
 
-        RectTransform hand, pipRow;
-        Text manaText;
+        RectTransform hand;
         readonly List<HandCard> handCards = new List<HandCard>();
-        readonly List<Image> pips = new List<Image>();
         Sprite rounded;
 
         Sprite Rounded => rounded != null ? rounded : rounded = Sprite.Create(ViewUtil.Fill.texture,
@@ -34,20 +30,11 @@ namespace Shadowbound
         {
             hand = Anchored("El", battle, new Vector2(.5f, 0), Vector2.zero, new Vector2(10, 10));
 
-            RectTransform orb = Anchored("Mana", battle, new Vector2(.5f, 0), new Vector2(-440, 28), new Vector2(160, 196));
-            Shape(orb, ViewUtil.Disc, CardRim, new Vector2(.5f, 1), Vector2.zero, new Vector2(132, 132));
-            Shape(orb, ViewUtil.Disc, new Color(.06f, .04f, .1f), new Vector2(.5f, 1), new Vector2(0, -6), new Vector2(120, 120));
-            Shape(orb, ViewUtil.Disc, ManaCore, new Vector2(.5f, 1), new Vector2(0, -12), new Vector2(108, 108));
-            manaText = Label(orb, "", 60, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -12), new Vector2(108, 108));
-            manaText.fontStyle = FontStyle.Bold;
-            Label(orb, "MANA", 20, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -134), new Vector2(160, 24)).color = CardRim;
-            pipRow = Anchored("Taşlar", orb, new Vector2(.5f, 0), Vector2.zero, new Vector2(160, 30));
-
-            // Kartlar alt ortayı aldı; ipucu yazısı sol alta geçer.
+            // Kartlar alt ortayı, can küresi sol alt köşeyi aldı; ipucu ikisinin arasına geçer.
             RectTransform hint = hintText.rectTransform;
             hint.anchorMin = hint.anchorMax = hint.pivot = Vector2.zero;
-            hint.anchoredPosition = new Vector2(44, 40);
-            hint.sizeDelta = new Vector2(400, 220);
+            hint.anchoredPosition = new Vector2(284, 40);
+            hint.sizeDelta = new Vector2(340, 220);
             hintText.fontSize = 23;
             hintText.alignment = TextAnchor.LowerLeft;
             hintText.verticalOverflow = VerticalWrapMode.Truncate;
@@ -72,15 +59,8 @@ namespace Shadowbound
                 card.Art.rectTransform.localScale = new Vector3(step ? 1 : costs[i] > 1 ? 1.35f : 1.1f, 1, 1);
             }
 
-            manaText.text = mana.ToString();
-            while (pips.Count < maxMana) pips.Add(Pip(pips.Count));
             int spend = selected >= 0 && selected < costs.Length && usable[selected] ? costs[selected] : 0;
-            for (int i = 0; i < pips.Count; i++)
-            {
-                pips[i].gameObject.SetActive(i < maxMana);
-                pips[i].rectTransform.anchoredPosition = new Vector2((i - (maxMana - 1) / 2f) * 30, 15);
-                pips[i].color = i >= mana ? ManaSpent : i >= mana - spend ? ManaPreview : ManaFull;
-            }
+            manaOrb.Set(mana, maxMana, spend);
         }
 
         void BuildCards(int count)
@@ -119,14 +99,6 @@ namespace Shadowbound
                 card.Cost.fontStyle = FontStyle.Bold;
                 handCards.Add(card);
             }
-        }
-
-        Image Pip(int index)
-        {
-            Image pip = Shape(pipRow, ViewUtil.Fill, ManaFull, new Vector2(.5f, 0), Vector2.zero, new Vector2(20, 20));
-            pip.rectTransform.pivot = Center;
-            pip.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
-            return pip;
         }
 
         Image Panel9(RectTransform parent, Color color, float inset)
