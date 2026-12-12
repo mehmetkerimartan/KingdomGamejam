@@ -7,7 +7,6 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    /// <summary>Tüm arayüz. Kodla kurulur. Menüler HudMenus.cs içinde.</summary>
     public partial class HudView : MonoBehaviour
     {
         static readonly Color Panel = new Color(.07f, .05f, .11f, .88f);
@@ -28,8 +27,7 @@ namespace Shadowbound
         public event Action PassClicked;
         public event Action RecallClicked;
         public event Action PauseClicked;
-        /// <summary>Sol paneldeki bir seçeneğe tıklandı; sıfırdan başlayan sırası (0, 1, 2).</summary>
-#pragma warning disable CS0067 // Sol panel yazılınca tetiklenecek.
+#pragma warning disable CS0067
         public event Action<int> AbilityClicked;
 #pragma warning restore CS0067
 
@@ -79,8 +77,6 @@ namespace Shadowbound
             ShowBattle(false);
         }
 
-        // ---------- Savaş bilgisi ----------
-
         public void ShowBattle(bool visible)
         {
             battleGroup.alpha = visible ? 1 : 0;
@@ -117,12 +113,7 @@ namespace Shadowbound
             recallText.text = cooldown > 0 ? $"Geri Çağır  ({cooldown} tur)" : "Geri Çağır  [R]";
         }
 
-        /// <summary>
-        /// Sol paneldeki tur seçeneklerini ve mana göstergesini günceller. Dizilerin hepsi aynı uzunlukta ve aynı sırada.
-        /// usable: manası yetiyor ve şu an kullanılabilir mi (yetmeyen sönük durur).
-        /// selected: seçili seçeneğin sırası, seçili yoksa -1.
-        /// Şimdilik boş: panel bu imzayla yazılacak, çağıran taraf değişmeyecek.
-        /// </summary>
+        // selected: seçili yoksa -1
         public void SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana)
         {
         }
@@ -143,9 +134,6 @@ namespace Shadowbound
             yield return ViewUtil.Tween(.25f, t => bannerGroup.alpha = 1 - t);
         }
 
-        // ---------- Tam ekran pencereler ----------
-
-        /// <summary>İkinci düğme verilirse iki düğme yan yana durur.</summary>
         public void ShowMessage(string title, string body, string button, Action onClick, string button2 = null, Action onClick2 = null)
         {
             RectTransform panel = OpenOverlay();
@@ -184,13 +172,10 @@ namespace Shadowbound
             RectTransform panel = Rect("Pencere", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             panel.gameObject.AddComponent<Image>().color = new Color(.03f, .02f, .06f, .84f);
             overlay = panel.gameObject;
-            // Menüler her zaman pencerelerin üstünde kalır; menü açıkken açılan pencere menü kapanınca görünür.
             menuRoot.SetAsLastSibling();
             overlay.SetActive(!MenuOpen);
             return panel;
         }
-
-        // ---------- Yapı taşları ----------
 
         static RectTransform Rect(string label, Transform parent, Vector2 min, Vector2 max, Vector2 pos, Vector2 size)
         {

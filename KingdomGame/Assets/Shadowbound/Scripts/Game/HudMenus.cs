@@ -6,11 +6,6 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    /// <summary>
-    /// Menüler: ana menü, duraklatma, ayarlar, nasıl oynanır ve onay pencereleri.
-    /// Sayfalar üst üste yığılır; Geri en üsttekini kapatır, alttaki yeniden görünür.
-    /// Menü açıkken kart seçimi gibi pencereler gizlenir, menü kapanınca geri gelir.
-    /// </summary>
     public partial class HudView
     {
         static readonly Color PageShade = new Color(.03f, .02f, .06f, .93f);
@@ -21,14 +16,10 @@ namespace Shadowbound
         Transform menuRoot;
         float lastPreview;
 
-        /// <summary>Herhangi bir menü sayfası açık mı. Açıkken oyun girdisi okunmaz.</summary>
         public bool MenuOpen => pages.Count > 0;
 
-        /// <summary>Herhangi bir düğmeye basıldı (tıklama sesi için).</summary>
         public event Action Clicked;
-        /// <summary>Efekt sesi kaydırıcısı oynatıldı; yeni seviyeyi duyurmak için örnek ses çal.</summary>
         public event Action SfxPreview;
-        /// <summary>Oyun hızı ayarı değişti.</summary>
         public event Action SpeedChanged;
 
         void BuildMenuRoot()
@@ -36,8 +27,6 @@ namespace Shadowbound
             menuRoot = Rect("Menüler", root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             menuRoot.SetAsLastSibling();
         }
-
-        // ---------- Sayfalar ----------
 
         public void ShowMainMenu(Action onNewGame)
         {
@@ -167,7 +156,6 @@ namespace Shadowbound
             MakeButton(page, "Geri  [Esc]", Center, new Vector2(0, -400), new Vector2(380, 80), () => Back());
         }
 
-        /// <summary>Evet/vazgeç sorusu. Vazgeç ve Esc pencereyi kapatır.</summary>
         public void ShowConfirm(string question, string detail, string yes, Action onYes)
         {
             RectTransform page = PushPage("Onay", PageShade);
@@ -177,9 +165,6 @@ namespace Shadowbound
             MakeButton(page, "Vazgeç  [Esc]", Center, new Vector2(220, -110), new Vector2(380, 84), () => Back());
         }
 
-        // ---------- Yığın ----------
-
-        /// <summary>Üstteki sayfayı kapatır. En alttaki sayfa (ana menü, duraklatma) kapanmaz; o zaman false döner.</summary>
         public bool Back()
         {
             if (pages.Count < 2) return false;
@@ -208,8 +193,6 @@ namespace Shadowbound
             pages.Add(page.gameObject);
             return page;
         }
-
-        // ---------- Satırlar ----------
 
         void ButtonColumn(Transform page, List<(string text, Action onClick)> items, float top)
         {
@@ -289,8 +272,6 @@ namespace Shadowbound
             slider.onValueChanged.AddListener(v => onChange(v));
             return slider;
         }
-
-        // ---------- Yardımcılar ----------
 
         static string Percent(float v) => $"%{Mathf.RoundToInt(v * 100)}";
         static string OnOff(bool on) => on ? "Açık" : "Kapalı";
