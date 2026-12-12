@@ -19,6 +19,8 @@ namespace Shadowbound.Tests
             Unit(config, UnitKind.Skeleton, 2, 1);
             Unit(config, UnitKind.Spearman, 4, 1);
             Unit(config, UnitKind.Ogre, 5, 2);
+            // Kural testleri ogreyi yürüyen hedef olarak kullanır; sopa menzili kendi testinde açılır.
+            config.Unit(UnitKind.Ogre).range = 1;
             return config;
         }
 

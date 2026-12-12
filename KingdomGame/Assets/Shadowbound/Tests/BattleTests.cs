@@ -254,6 +254,35 @@ namespace Shadowbound.Tests
         }
 
         [Test]
+        public void OgreSmashesEveryTileInALineAhead()
+        {
+            config.Unit(UnitKind.Ogre).range = 3;
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Ogre, T(1, 4)));
+            Intent intent = battle.Enemies[0].Intent;
+            Assert.AreEqual(IntentType.Attack, intent.Type);
+            CollectionAssert.AreEquivalent(new[] { T(1, 3), T(1, 2), T(1, 1) }, intent.Tiles);
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(run.MaxHp - 2, battle.Knight.Hp);
+        }
+
+        [Test]
+        public void WizardMinesTheKnightFromAfarAndCanBeDodged()
+        {
+            Battle battle = Make(T(2, 2), T(2, 2), (UnitKind.Wizard, T(7, 7)));
+            Intent intent = battle.Enemies[0].Intent;
+            Assert.AreEqual(IntentType.Attack, intent.Type, "5 kare uzaktan bile büyü yapar");
+            Assert.AreEqual(3, intent.Tiles.Count);
+            Assert.Contains(T(2, 2), intent.Tiles);
+            Assert.IsTrue(intent.Tiles.All(t => Battle.Distance(t, T(2, 2)) <= 1));
+            Vector2Int safe = battle.Targets(Step).First(t => !intent.Tiles.Contains(t));
+            battle.Use(Step, safe);
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(run.MaxHp, battle.Knight.Hp, "işaretli karelerden çıkan kurtulur");
+        }
+
+        [Test]
         public void StepCannotStretchTheBondPastItsLength()
         {
             Battle battle = Make(T(4, 4), T(4, 4), (UnitKind.Ogre, T(5, 5)));

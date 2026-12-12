@@ -105,7 +105,7 @@ namespace Shadowbound
             return look - view.transform.forward * 40f - view.transform.up * HandRoom;
         }
 
-        const float HandRoom = .75f;
+        const float HandRoom = .45f;
 
         // Q/E: kamera tahtanın çevresinde 90 derece döner. Yalnızca oyuncunun sırasında; kamera başka işteyken değil.
         const float TurnDuration = .45f;
@@ -649,7 +649,35 @@ namespace Shadowbound
                     yield return units[e.Unit].Hop(e.To, .3f, .18f);
                     break;
                 case GameEventType.EnemyAttacked:
-                    if (Fx.IsCaster(e.Unit.Kind))
+                    if (e.Unit.Kind == UnitKind.Wizard)
+                    {
+                        // Büyücü uzaktan işaretlediği kareleri sırayla patlatır.
+                        StartCoroutine(units[e.Unit].Lunge(ViewUtil.World(e.Tiles[e.Tiles.Count - 1])));
+                        sfx.Play(Sound.Cast);
+                        yield return new WaitForSeconds(.25f);
+                        foreach (Vector2Int tile in e.Tiles)
+                        {
+                            fx.Shockwave(ViewUtil.World(tile));
+                            sfx.Play(Sound.Hit);
+                            StartCoroutine(Shake(tile == battle.Knight.Pos ? .16f : .07f));
+                            yield return new WaitForSeconds(.2f);
+                        }
+                    }
+                    else if (e.Unit.Kind == UnitKind.Ogre)
+                    {
+                        // Sopa kalkar, iner; vurduğu hat boyunca yer sırayla sarsılır.
+                        Coroutine slam = StartCoroutine(units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0])));
+                        yield return new WaitForSeconds(.46f);
+                        sfx.Play(Sound.Hit);
+                        StartCoroutine(Shake(.22f));
+                        foreach (Vector2Int tile in e.Tiles.OrderBy(t => Battle.Distance(t, e.Unit.Pos)))
+                        {
+                            fx.Shockwave(ViewUtil.World(tile));
+                            yield return new WaitForSeconds(.06f);
+                        }
+                        yield return slam;
+                    }
+                    else if (Fx.IsCaster(e.Unit.Kind))
                     {
                         StartCoroutine(units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0])));
                         yield return new WaitForSeconds(.12f);

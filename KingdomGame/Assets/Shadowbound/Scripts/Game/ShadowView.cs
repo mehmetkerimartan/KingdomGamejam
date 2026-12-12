@@ -29,6 +29,8 @@ namespace Shadowbound
         Vector3 head;
         Vector3 headVelocity;
         float nextBlink;
+        // Tur sonu dönüşünde 1: gölge saldırmıyor, yorgun ve sönük toplanıyor.
+        float limp;
         readonly Vector3[] spine = new Vector3[Segments + 1];
 
         public static ShadowView Create(Sprite knight, Transform parent)
@@ -101,7 +103,7 @@ namespace Shadowbound
 
             // Baş hedefe yayla bağlı: hızlı gidince biraz fazla uzar, sonra geri toplanır.
             float dt = Mathf.Min(Time.deltaTime, .05f);
-            headVelocity += ((target - head) * Spring - headVelocity * Damping) * dt;
+            headVelocity += ((target - head) * Spring * (1f - .6f * limp) - headVelocity * Damping) * dt;
             head += headVelocity * dt;
 
             Vector3 span = Ground(head) - feet;
@@ -109,23 +111,30 @@ namespace Shadowbound
             Vector3 dir = span.magnitude > .01f ? span / span.magnitude : Vector3.forward;
             Vector3 side = Vector3.Cross(Vector3.up, dir);
             // Uzadıkça biraz incelir; hareket ederken şişer, gövde boyunca dalga gezer.
-            float thin = Mathf.Clamp(1.2f / Mathf.Sqrt(length), .85f, 1.15f) * (1f + Mathf.Clamp(headVelocity.magnitude * .015f, 0, .15f));
-            float sway = Mathf.Min(length, 3f) * .06f;
+            float thin = Mathf.Clamp(1.2f / Mathf.Sqrt(length), .85f, 1.15f)
+                * (1f + Mathf.Clamp(headVelocity.magnitude * .015f, 0, .15f) * (1f - limp)) * Mathf.Lerp(1f, .68f, limp);
+            float sway = Mathf.Min(length, 3f) * .06f * (1f - .75f * limp);
             for (int i = 0; i <= Segments; i++)
             {
                 float t = i / (float)Segments;
                 float wave = Mathf.Sin(t * Mathf.PI) * Mathf.Sin(t * 4f - Time.time * 2.6f) * sway;
                 spine[i] = feet + dir * (length * t) + side * wave + Vector3.up * .02f;
             }
-            Shape(coreMesh, side, thin, 0, Core);
-            Shape(rimMesh, side, thin, Rim, Halo);
+            Shape(coreMesh, side, thin, 0, Core.WithAlpha(Core.a * Mathf.Lerp(1f, .55f, limp)));
+            Shape(rimMesh, side, thin, Rim, Halo.WithAlpha(Halo.a * (1f - .7f * limp)));
 
             // Gözler başın üstünde, kameraya dönük.
             Vector3 eyeAt = spine[Segments] + Vector3.up * .06f;
             eyes.SetPositionAndRotation(eyeAt, Quaternion.Euler(ViewUtil.CameraPitch, ViewUtil.ViewYaw, 0));
             if (Time.time > nextBlink + .12f) nextBlink = Time.time + Random.Range(1.5f, 4f);
             bool closed = Time.time > nextBlink;
-            foreach (SpriteRenderer eye in eyeDots) eye.enabled = !closed;
+            foreach (SpriteRenderer eye in eyeDots)
+            {
+                eye.enabled = !closed;
+                // Dönerken gözler yarı kapalı ve sönük.
+                eye.transform.localScale = new Vector3(.065f, Mathf.Lerp(.12f, .025f, limp), 1);
+                eye.color = new Color(.9f, .82f, 1f, Mathf.Lerp(1f, .5f, limp));
+            }
 
         }
 
@@ -200,11 +209,23 @@ namespace Shadowbound
             yield return ViewUtil.Tween(duration, t => transform.position = Vector3.Lerp(a, b, ViewUtil.EaseOut(t)));
         }
 
-        // Tur sonunda çağrılır: baş şövalyenin ayağına geri çekilir, gölge yay gibi toplanır.
-        public IEnumerator Retract(Vector2Int knightTile, float duration = .3f)
+        // Tur sonunda çağrılır. Dönüş kesmez, o yüzden saldırıya benzemesin: gölge incelir, solar,
+        // gözleri kapanır ve şövalyenin ayağına yavaşça sürünür; yerine varınca yeniden canlanır.
+        public IEnumerator Retract(Vector2Int knightTile, float duration = .75f)
         {
             Vector3 a = transform.position, b = ViewUtil.World(knightTile);
-            yield return ViewUtil.Tween(duration, t => transform.position = Vector3.Lerp(a, b, t * t));
+            yield return ViewUtil.Tween(duration, t =>
+            {
+                limp = Mathf.Max(limp, Mathf.Clamp01(t * 5f));
+                transform.position = Vector3.Lerp(a, b, Mathf.SmoothStep(0, 1, t));
+            });
+            StartCoroutine(Wake());
+        }
+
+        IEnumerator Wake()
+        {
+            yield return new WaitForSeconds(.2f);
+            yield return ViewUtil.Tween(.4f, t => limp = 1f - t);
         }
     }
 }

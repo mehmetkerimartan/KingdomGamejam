@@ -66,10 +66,11 @@ MonoBehaviour:
     xp: 1
   - kind: 3
     displayName: "B\xFCy\xFCc\xFC"
-    description: "\xC7apraz \xE7izgide 4 kareye b\xFCy\xFC atar."
+    description: "6 kare uzaktan \u015F\xF6valyenin ve yan\u0131ndaki iki karenin
+      alt\u0131n\u0131 i\u015Faretler; s\u0131ras\u0131 gelince s\u0131rayla patlarlar."
     hp: 3
     damage: 3
-    range: 4
+    range: 6
     steps: 1
     xp: 2
   - kind: 4
@@ -91,10 +92,11 @@ MonoBehaviour:
     xp: 3
   - kind: 6
     displayName: "Sopal\u0131 ogre"
-    description: "Yava\u015Ft\u0131r. \xD6n\xFCndeki 3 kareye 2 hasar vurur."
+    description: "Yava\u015Ft\u0131r. Sopas\u0131n\u0131 \xF6n\xFCndeki 3 kareye birden
+      indirir."
     hp: 9
     damage: 4
-    range: 1
+    range: 3
     steps: 1
     xp: 3
   - kind: 7

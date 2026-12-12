@@ -374,7 +374,7 @@ namespace Shadowbound
                     break;
             }
             if (CanAttackFrom(enemy, enemy.Pos, out List<Vector2Int> tiles))
-                return new Intent { Type = IntentType.Attack, Tiles = tiles };
+                return new Intent { Type = IntentType.Attack, Tiles = enemy.Kind == UnitKind.Wizard ? Mines(tiles[0]) : tiles };
             if (enemy.Kind == UnitKind.Ogre && enemy.TurnCount % 2 == 1)
                 return new Intent { Type = IntentType.Wait };
             return new Intent { Type = IntentType.Move };
@@ -418,10 +418,25 @@ namespace Shadowbound
             return new Intent { Type = IntentType.Attack, Tiles = tiles };
         }
 
+        // Büyücü uzaktan şövalyenin karesini ve yanındaki iki kareyi işaretler; sırası gelince mayın gibi patlarlar.
+        // Şövalye o tur işaretli karelerden çıkarsa kurtulur.
+        List<Vector2Int> Mines(Vector2Int center)
+        {
+            var tiles = AllDirs.Select(d => center + d).Where(Map.Walkable).OrderBy(_ => rng.Next()).Take(2).ToList();
+            tiles.Add(center);
+            return tiles;
+        }
+
         bool CanAttackFrom(Unit enemy, Vector2Int pos, out List<Vector2Int> tiles)
         {
             tiles = null;
             Vector2Int target = Knight.Pos;
+            if (enemy.Kind == UnitKind.Wizard)
+            {
+                if (Distance(pos, target) > enemy.Def.range) return false;
+                tiles = new List<Vector2Int> { target };
+                return true;
+            }
             if (!TryGetLine(pos, target, out Vector2Int dir, out int length) || length > enemy.Def.range || Blocked(pos, target)) return false;
             bool diagonal = dir.x != 0 && dir.y != 0;
             switch (enemy.Kind)
@@ -430,7 +445,6 @@ namespace Shadowbound
                 case UnitKind.Goblin:
                     tiles = new List<Vector2Int> { target };
                     return true;
-                case UnitKind.Wizard:
                 case UnitKind.Cleric:
                     if (!diagonal) return false;
                     tiles = Ray(pos, dir, enemy.Def.range);
@@ -440,10 +454,8 @@ namespace Shadowbound
                     tiles = Ray(pos, dir, enemy.Def.range);
                     return true;
                 case UnitKind.Ogre:
-                    var side = new Vector2Int(dir.y, dir.x);
-                    tiles = (diagonal
-                        ? new[] { pos + dir, pos + new Vector2Int(dir.x, 0), pos + new Vector2Int(0, dir.y) }
-                        : new[] { pos + dir, pos + dir + side, pos + dir - side }).Where(Map.Walkable).ToList();
+                    // Sopayı önüne indirir: baktığı yönde, menzili kadar karelik bir hat.
+                    tiles = Ray(pos, dir, enemy.Def.range);
                     return true;
                 default:
                     return false;
