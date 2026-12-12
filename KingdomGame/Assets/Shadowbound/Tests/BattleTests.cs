@@ -189,6 +189,25 @@ namespace Shadowbound.Tests
         }
 
         [Test]
+        public void GoblinThrowsItsRockOnceFromAfarThenFightsUpClose()
+        {
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Goblin, T(4, 1)), (UnitKind.Ogre, T(7, 7)));
+            Unit goblin = battle.EnemyAt(T(4, 1));
+            Assert.AreEqual(IntentType.Attack, goblin.Intent.Type, "3 kare uzaktan taş atmaya hazırlanır");
+            CollectionAssert.AreEqual(new[] { T(1, 1) }, goblin.Intent.Tiles);
+            int before = battle.Knight.Hp;
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(before - goblin.Def.damage, battle.Knight.Hp, "taş şövalyeye çarpar");
+            Assert.IsFalse(goblin.HasRock);
+            Assert.AreEqual(IntentType.Move, goblin.Intent.Type, "taşı kalmayınca yanına koşar");
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(1, Battle.Distance(goblin.Pos, battle.Knight.Pos), "dibine gelir");
+            Assert.AreEqual(IntentType.Attack, goblin.Intent.Type, "yakından vurmaya hazırlanır");
+        }
+
+        [Test]
         public void SteppingAwayFromAnEnemyStillDodgesItsAttack()
         {
             Battle battle = Make(T(2, 1), T(2, 1), (UnitKind.Ogre, T(3, 1)), (UnitKind.Ogre, T(7, 7)));

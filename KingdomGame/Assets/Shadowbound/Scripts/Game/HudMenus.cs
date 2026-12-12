@@ -134,18 +134,18 @@ namespace Shadowbound
             PageTitle(page, "Nasıl oynanır", 80, 400);
 
             HelpColumn(page, -420, "Bağ",
-                "Sen bir şövalyenin gölgesisin. Her tur gölgen şövalyenin ayağından başlar ve 2 mana dolar.\n\n" +
+                "Sen bir şövalyenin gölgesisin. Her tur gölgen şövalyenin ayağından başlar ve 2 gölge enerjisi dolar.\n\n" +
                 "Alttan bir kart seç, mor kareye tıkla: gölge oraya uzanır. Aranızdaki bağ, hangi açıda " +
                 "olursa olsun değdiği her düşmanı keser. Gölgenin durduğu kare de sayılır, bağ alçak engellerin üstünden geçer.\n\n" +
-                "Mana yettikçe kart oynamaya devam et; her uzatmada ve adımda bağdaki düşmanlar yeniden kesilir. " +
+                "Gölge enerjin yettikçe kart oynamaya devam et; her uzatmada ve adımda bağdaki düşmanlar yeniden kesilir. " +
                 "Tur bitince gölge şövalyeye döner, dönerken kesmez.\n\n" +
                 "Gölgen ruhların üstünden geçince onları emer; Gölge XP dolunca yeni bir kart seçersin. " +
                 "Şövalye düşerse koşu biter.");
 
             HelpColumn(page, 420, "Kartlar ve tahta",
-                "1  <b>Uzat</b>, 1 mana: gölgeyi 2 kareye kadar uzat\n" +
-                "2  <b>Uzun uzat</b>, 2 mana: 4 kareye kadar uzat\n" +
-                "3  <b>Adım</b>, 0 mana: şövalyeyi bir kare yürüt, turda bir kez\n\n" +
+                "1  <b>Uzat</b>, 1 enerji: gölgeyi 2 kareye kadar uzat\n" +
+                "2  <b>Uzun uzat</b>, 2 enerji: 4 kareye kadar uzat\n" +
+                "3  <b>Adım</b>, 0 enerji: şövalyeyi bir kare yürüt, turda bir kez\n\n" +
                 "<color=#B48CFF>Mor kare</color>  gölgenin gidebileceği yer\n" +
                 "<color=#EED9FF>Parlak kare</color>  oraya gidersen düşman kesersin\n" +
                 "<color=#FF4A46>Kırmızı çizgili kare</color>  düşman sonraki turda vuracak\n" +
@@ -255,7 +255,7 @@ namespace Shadowbound
             RectTransform rect = Anchored("Kaydırıcı", parent, Center, pos, size);
 
             RectTransform back = Rect("Zemin", rect, new Vector2(0, .3f), new Vector2(1, .7f), Vector2.zero, Vector2.zero);
-            Framed(back, "button", new Color(.04f, .03f, .06f), MetalDim, .35f);
+            Framed(back, new Color(.08f, .06f, .11f), MetalDim, .12f);
 
             RectTransform fillArea = Rect("Dolgu alanı", rect, new Vector2(0, .3f), new Vector2(1, .7f), Vector2.zero, Vector2.zero);
             RectTransform fill = Rect("Dolgu", fillArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);

@@ -36,6 +36,7 @@ namespace Shadowbound
         public int hp = 2;
         public int damage = 1;
         [Tooltip("Saldırı menzili (kare).")] public int range = 1;
+        [Tooltip("Elindeki taşı bir kez bu kadar uzağa fırlatır; 0 ise taş atmaz.")] public int throwRange;
         [Tooltip("Bir turda kaç kare yürür.")] public int steps = 1;
         [Tooltip("Öldüğünde bıraktığı XP.")] public int xp = 1;
     }

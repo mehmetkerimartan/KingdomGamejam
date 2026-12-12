@@ -4,12 +4,14 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    // Kenney Fantasy UI Borders parçaları: koyu taş zemin, üstünde eski metal çerçeve.
+    // Bütün kutu, düğme ve kartlar aynı gotik çerçeveyi giyer (Resources/UI/gothic-fill ve gothic-frame, Katedral
+    // kitinin kapı dokusundan): perçinli dövme demir şerit, köşelerde gül rozeti. Şerit tekrarlanır ki perçinler hiçbir
+    // boyda uzamasın. İki doku da gri tonlu; zemini ve demiri Image rengi boyar. Başlık süsü Kenney Fantasy UI Borders'tan.
     public partial class HudView
     {
-        static readonly Color Stone = new Color(.075f, .062f, .095f, .94f);
-        static readonly Color Metal = new Color(.6f, .54f, .47f);
-        static readonly Color MetalDim = new Color(.36f, .33f, .3f);
+        static readonly Color Stone = new Color(.17f, .12f, .22f, .95f);
+        static readonly Color Metal = new Color(.66f, .63f, .7f);
+        static readonly Color MetalDim = new Color(.4f, .38f, .44f);
         static readonly Dictionary<string, Sprite> skins = new Dictionary<string, Sprite>();
 
         static Sprite Skin(string name)
@@ -18,19 +20,20 @@ namespace Shadowbound
             return sprite;
         }
 
-        // Kenney parçası yoksa düz renk kutuya düşer.
-        static Image Framed(RectTransform rect, string style, Color fill, Color frame, float corner = 1)
+        // Doku yoksa düz renk kutuya düşer. corner: çerçevenin 88 piksellik köşesinin ölçeği.
+        static Image Framed(RectTransform rect, Color fill, Color frame, float corner)
         {
             var image = rect.gameObject.AddComponent<Image>();
             image.color = fill;
             image.raycastTarget = false;
-            Sprite back = Skin(style + "-fill");
+            Sprite back = Skin("gothic-fill");
             if (back == null) return image;
             Slice(image, back, corner);
 
             RectTransform edge = Rect("Çerçeve", rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var line = edge.gameObject.AddComponent<Image>();
-            Slice(line, Skin(style + "-frame"), corner);
+            Slice(line, Skin("gothic-frame"), corner);
+            line.type = Image.Type.Tiled;
             line.color = frame;
             line.raycastTarget = false;
             return image;

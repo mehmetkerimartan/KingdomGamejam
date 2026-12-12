@@ -4,13 +4,13 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    // Diablo tarzı can küresi: içinde bulutlu sıvı dönen camsı küre, Dungeon Pack'in taş kemerinden yapılmış
-    // bakır kenarlı taş halkanın içinde durur (Resources/Hud/HudRing, kemerin aynalanmış hali).
+    // Can küresi: içinde bulutlu sıvı dönen camsı küre, önünde taş halkalı bir gül pencere durur (Resources/Hud/HudRose,
+    // Katedral kitinin pencere dokusundan; camlar saydam): kırmızı sıvı taş dantelin arkasından vitray gibi parlar.
     public partial class HudView
     {
         const float OrbSize = 190;
-        // Halka resminde bakır kenarın iç yarıçapı resmin yarı genişliğinin 228/300'ü (taşlar ince bir banda sıkıştırıldı).
-        const float RingInner = 228f / 300f;
+        // Gül pencerede camın yarıçapı resmin yarı genişliğinin 202/236'sı.
+        const float RingInner = 202f / 236f;
         static Sprite orbBall, orbGloss, orbSwirl, orbSwirl2, orbShade;
 
         HudOrb hpOrb;
@@ -75,7 +75,7 @@ namespace Shadowbound
             Shape(rect, OrbShade, Color.white, Center, Vector2.zero, Vector2.one * OrbSize);
             Shape(rect, OrbGloss, new Color(1, 1, 1, .3f), Center, new Vector2(-18, 44), new Vector2(OrbSize * .52f, OrbSize * .28f));
             Shape(rect, OrbGloss, new Color(1, 1, 1, .12f), Center, new Vector2(30, -50), new Vector2(OrbSize * .3f, OrbSize * .12f));
-            Shape(rect, Resources.Load<Sprite>("Hud/HudRing"), Color.white, Center, Vector2.zero, Vector2.one * ring);
+            Shape(rect, Resources.Load<Sprite>("Hud/HudRose"), Color.white, Center, Vector2.zero, Vector2.one * ring);
 
             orb.Value = Label(rect, "", 42, TextAnchor.MiddleCenter, Center, new Vector2(0, 2), new Vector2(OrbSize, 60));
             orb.Value.fontStyle = FontStyle.Bold;

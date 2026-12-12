@@ -12,12 +12,12 @@ namespace Shadowbound
     {
         // Kartlar dinlenirken ekranın altına gömülür, yalnızca resim, ad ve bedel görünür; tahtayı kapatmaz.
         const float CardWidth = 200, CardHeight = 280, CardGap = 18, CardSunk = -150;
-        static readonly Color CardBack = new Color(.08f, .055f, .12f, .97f);
+        static readonly Color CardBack = new Color(.17f, .12f, .24f, .97f);
         static readonly Color CardArt = new Color(.16f, .1f, .26f);
-        static readonly Color CardRim = new Color(.74f, .58f, .32f);
+        static readonly Color CardRim = new Color(.7f, .67f, .74f);
         static readonly Color CardRimSelected = new Color(.88f, .76f, 1f);
         static readonly Color CardRimIdle = new Color(.32f, .29f, .36f);
-        static readonly Color ManaCore = new Color(.1f, .3f, .86f);
+        static readonly Color ManaCore = new Color(.34f, .1f, .56f);
 
         RectTransform hand;
         readonly List<HandCard> handCards = new List<HandCard>();
@@ -30,15 +30,29 @@ namespace Shadowbound
         {
             hand = Anchored("El", battle, new Vector2(.5f, 0), Vector2.zero, new Vector2(10, 10));
 
-            // Kartlar alt ortayı, can küresi sol alt köşeyi aldı; ipucu ikisinin arasına geçer.
+            // Kartlar alt ortayı, can küresi sol alt köşeyi aldı; kısa bildirimler ikisinin arasında ince bir kutuda durur.
+            hintBox = Box("İpucu", battle, Vector2.zero, new Vector2((OrbSize + 4) / RingInner + 26, 24), new Vector2(HintWidth, 120));
             RectTransform hint = hintText.rectTransform;
-            hint.anchorMin = hint.anchorMax = hint.pivot = Vector2.zero;
-            hint.anchoredPosition = new Vector2(296, 40);
-            hint.sizeDelta = new Vector2(320, 220);
+            hint.SetParent(hintBox, false);
+            hint.anchorMin = hint.anchorMax = hint.pivot = new Vector2(0, 1);
+            hint.anchoredPosition = new Vector2(HintPad, -HintPad + 2);
+            hint.sizeDelta = new Vector2(HintWidth - 2 * HintPad, 300);
             hintText.fontSize = 22;
-            hintText.alignment = TextAnchor.LowerLeft;
-            hintText.verticalOverflow = VerticalWrapMode.Truncate;
+            hintText.alignment = TextAnchor.UpperLeft;
+            hintText.verticalOverflow = VerticalWrapMode.Overflow;
             hintText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            FitHint();
+        }
+
+        const float HintPad = 18, HintWidth = 300;
+        RectTransform hintBox;
+
+        // Kutu yazının boyu kadar uzar; yazı yoksa gizlenir.
+        void FitHint()
+        {
+            if (hintBox == null) return;
+            hintBox.gameObject.SetActive(!string.IsNullOrEmpty(hintText.text));
+            hintBox.sizeDelta = new Vector2(hintBox.sizeDelta.x, hintText.preferredHeight + 2 * HintPad);
         }
 
         void ShowHand(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected,
@@ -78,7 +92,7 @@ namespace Shadowbound
                 card.Clicked = index => AbilityClicked?.Invoke(index);
                 card.Group = rect.gameObject.AddComponent<CanvasGroup>();
 
-                Image back = Framed(rect, "card", CardBack, CardRim, .7f);
+                Image back = Framed(rect, CardBack, CardRim, .3f);
                 back.raycastTarget = true;
                 card.Rim = rect.childCount > 0 ? rect.GetChild(0).GetComponent<Image>() : back;
                 Image window = Panel9(Anchored("Resim", rect, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(164, 78)), CardArt, 0);

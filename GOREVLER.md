@@ -45,7 +45,7 @@ Dosyalar: `Scripts/Core/`, `Tests/`, `Config/GameConfig.asset`, `GameDirector.cs
 3. **Sesler.** `Resources/Sounds/` altındaki 10 klasörde hâlâ geçici sesler var: `move, cut, hit, hurt, die, soul, step, card, win, lose`. Hepsini gerçek kayıtlarla değiştir. Düğme sesi için `click` klasörünü aç.
 4. **Müzik.** `Resources/Music/` içine `dungeon.ogg`, `gothic.ogg`, `boss.ogg` ve menü müziği.
 5. **Tıklama.** Karakterin veya kolonun üstüne tıklayınca doğru kare seçilsin.
-6. Büyücünün saldırısına efekt.
+6. ~~Büyücünün saldırısına efekt.~~ **Yapıldı.** Büyücü asasına güç toplar (uca akan kıvılcımlar, dönen girdap); işaretlediği kareler sırayla patlar: yerde dönen turuncu rün ve halka, ateş sütunu, alev ve duman, kıvılcım, yanık iz. Şövalyenin durduğu kare daha sert patlar, kısa duraksama ve sarsıntıyla (`Fx.WizardCharge`, `Fx.MineBlast`).
 7. Denge botunu yeni kurala uydur, zorluğu yeniden ayarla, testleri güncelle.
 8. README'ye ses ve müziklerin kaynağını, yapay zekâ tablosuna efektleri yaz.
 

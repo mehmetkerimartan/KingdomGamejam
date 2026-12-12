@@ -8,9 +8,9 @@ Kingdom Jam 2026 (11–13 Aralık 2026) için Unity ile geliştirilen oyun.
 
 Bir şövalyenin gölgesisin. Şövalye yanına gelen düşmana kendi başına vurur, yürüyüşünü ise sen yönetirsin; şövalyeden uzaklaştığında aranızdaki bağ gerilir ve hangi açıda olursa olsun değdiği bütün düşmanları keser; gölgenin durduğu kare de sayılır. Bağ yerde uzandığı için alçak engellerin üstünden geçer. Gölgeyi uzattığında ya da şövalyeyi yürüttüğünde bağın üstündeki her düşman yeniden kesilir. Düşmanların sırasında biri yürüyerek gergin bağa ya da gölgenin üstüne basarsa o da kesilir; bağ boyunca yürümeye devam ederken ikinci kez kesilmez. Yenilen düşmanların gölgelerini emip kart seçersin.
 
-Her tur gölge şövalyenin ayağından başlar ve 2 mana dolar. Seçenekler ekranın altında kart olarak durur; kartı seçip mor kareye tıklarsın. Mana yettikçe kartları istediğin kadar oynarsın, şövalyeyi de turda bir kare yürütebilirsin; tur bitince gölge şövalyeye geri döner:
+Her tur gölge şövalyenin ayağından başlar ve 2 gölge enerjisi dolar. Seçenekler ekranın altında kart olarak durur; kartı seçip mor kareye tıklarsın. Gölge enerjin yettikçe kartları istediğin kadar oynarsın, şövalyeyi de turda bir kare yürütebilirsin; tur bitince gölge şövalyeye geri döner:
 
-| Tuş | Seçenek | Mana | İş |
+| Tuş | Seçenek | Enerji | İş |
 |-----|---------|------|----|
 | 1 | Uzat | 1 | Gölgeyi 2 kareye kadar uzat |
 | 2 | Uzun uzat | 2 | Gölgeyi 4 kareye kadar uzat |
@@ -35,7 +35,7 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 |-------|----|
 | 1, 2, 3 ya da karta tıkla | Kart seç: Uzat, Uzun uzat, Adım |
 | Sol tık | Seçili kartı mor kareye oyna; karakterler tıklamayı tutmaz, arkalarındaki kare seçilir |
-| Boşluk | Gölgeyi bırakıp şövalyenin adımına geç (mana kalsa da olur); bir daha basınca turu bitir. Mana ve adım bitince tur kendiliğinden biter |
+| Boşluk | Gölgeyi bırakıp şövalyenin adımına geç (enerji kalsa da olur); bir daha basınca turu bitir. Enerji ve adım bitince tur kendiliğinden biter |
 | Q, E | Kamerayı tahtanın çevresinde 90° döndür; önü kapatan duvarlar saydamlaşır (deneysel) |
 | 1, 2, 3 (kart ekranında) | Kart seç |
 | Esc | Duraklat; menüdeyken geri |
@@ -60,11 +60,11 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
-| Menüler, ayarlar ve arayüz | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; can küresi ve altıgen mana barının kodu (taş halka ve altıgen çerçeve Dungeon Pack'in taş kemer dokusundan üretildi; dönen sıvı, altıgen mücevherler ve yanıp sönen mana bedeli kodla); Kenney çerçevelerinin ve fontların seçilip arayüze yerleştirilmesi. Duygu'nun isteği ve yönlendirmesiyle |
+| Menüler, ayarlar ve arayüz | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; can küresi, gölge enerjisi barı ve savaş ekranındaki kutuların kodu (can küresinin önündeki gül pencere ile bütün kutu, düğme, kart, portre ve enerji barının perçinli demir çerçeveleri Katedral kitinin pencere ve kapı dokularından üretildi; dönen sıvı, enerji küreleri ve yanıp sönen enerji bedeli kodla çizildi); Kenney çerçevelerinin ve fontların seçilip arayüze yerleştirilmesi. Duygu'nun isteği ve yönlendirmesiyle |
 | Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini, odalardaki alçak taş duvarlar, korkuluklar ve çevredeki kamp, mangal, fener köşeleri de aynı paketlerin parçalarıyla kuruldu; zindan odaları uçurumda asılı kale platformu olarak kuruldu (payandalar, mazgallı kenarlar, zincirler, dev kolonlar, uzak adacıklar); oda içindeki örümcek ağları, sarmaşıklar, yosun, ahşap iskele ve merdiven, raf ve eşya yığınları da aynı paketin parçaları, takımın verdiği referansa göre yerleştirildi; odanın dışını karartan perde ve kenar kararması, ortamdaki ince mürekkep çizgisi ve renk bastırma (ekran efekti shader'ı), toz zerreleri ve yerdeki sis kodla yapıldı |
 | Kare işaretleri, gölgeler ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri, oyuncunun yerdeki esnek gölgesi, düşmanların yer gölgeleri ve karakterlerin ince beyaz konturu (shader) kodla çizilen basit şekiller. Şövalye, kılıç, goblinler, taş, ogre (dört renk) ve sopası, büyücüler (iki renk) ve asaları takımın çizimi; kılıcın, sopanın ve asanın elde tutulup savrulması, taşın fırlatılması, gölgenin tur sonunda pasifçe geri sürünmesi ve karakterlerin nefes alması kodla yapıldı. Karakterlerin meşale ışığını alması için normal haritaları takımın çizimlerinden kodla türetildi ve shader'da ışıkla birleştirildi; karakterler odanın ortam rengini alır, ayakları zemine doğru kararır |
 | Geçici görsel | Claude Code | Prototipteki karakterler kodla üretildi; takımın çizimleriyle değiştiriliyor. İskelet, mızraklı, rahip, kentaur ve vezir hâlâ bu geçici çizimlerle |
-| Efektler | Claude Code | Kesik, hasar, ölüm, ruh, büyü topu ve bağ efektleri; vurulanın beyaz parlaması, geri tepmesi, hit stop ve sarsıntı kodla yapıldı. Kesik hilalleri, kıvılcımlar, duman, yanık izi, ruh girdabı ve izleri Kenney Particle Pack'in çizimleri; ışın, ışık parlamaları, sayılar ve kalan parçacıklar kodla çizilen basit şekiller. Paket seçimi, renkler ve tarz Berke'nin yönlendirmesiyle |
+| Efektler | Claude Code | Kesik, hasar, ölüm, ruh, büyü topu ve bağ efektleri; büyücünün asasına güç toplaması ve işaretlediği karelerin rün, ateş sütunu ve dumanla patlaması; vurulanın beyaz parlaması, geri tepmesi, hit stop ve sarsıntı kodla yapıldı. Kesik hilalleri, kıvılcımlar, duman, yanık izi, ruh girdabı ve izleri, patlamadaki rün Kenney Particle Pack'in çizimleri; ışın, ışık parlamaları, sayılar ve kalan parçacıklar kodla çizilen basit şekiller. Paket seçimi, renkler ve tarz Berke'nin yönlendirmesiyle |
 | Ses seçimi | Claude Code | Sesler ve müzikler insan yapımı CC0 kayıtlar (kaynaklar aşağıda); yapay zekâyla ses üretilmedi. Hangi kaydın nerede çalacağı seçildi, sessiz başlangıçlar kesildi ve ses seviyeleri eşitlendi; Berke'nin isteğiyle |
 | Denge botu | Claude Code | Odaları bütün kurallarıyla oynayan bot ve kazanma oranı raporları; düşman değerleri bu raporlara göre ayarlandı |
 
@@ -74,14 +74,14 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
-| FANTASTIC Dungeon Pack (zemin, dungeon odaları, eşyalar ve ateş efektleri; can küresinin halkası ve altıgen mana çerçevesi de bu paketin taş kemer dokusundan üretildi: `Resources/Hud`) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
-| Modular Cathedral Kit (gotik duvarlar, pencereler, sütunlar, kuleler) | SigilsVault (Kevin Barany), https://sigilsvault.itch.io/modular-cathedral-kit | CC0 |
+| FANTASTIC Dungeon Pack (zemin, dungeon odaları, eşyalar ve ateş efektleri) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
+| Modular Cathedral Kit (gotik duvarlar, pencereler, sütunlar, kuleler; can küresinin gül penceresi ve arayüzün demir çerçeveleri bu kitin dokularından üretildi: `Resources/Hud/HudRose`, `Resources/UI/gothic-*`) | SigilsVault (Kevin Barany), https://sigilsvault.itch.io/modular-cathedral-kit | CC0 |
 
 ### Arayüz
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
-| Fantasy UI Borders (panel, düğme ve kart çerçeveleri, başlık süsü) | Kenney, https://kenney.nl/assets/fantasy-ui-borders | CC0 (`Art/UI/Licenses`) |
+| Fantasy UI Borders (başlık süsü) | Kenney, https://kenney.nl/assets/fantasy-ui-borders | CC0 (`Art/UI/Licenses`) |
 | Cinzel (başlık fontu) | Natanael Gama, https://github.com/NDISCOVER/Cinzel | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
 | Alegreya Sans (yazı fontu) | Huerta Tipográfica, https://github.com/huertatipografica/Alegreya-Sans | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
 

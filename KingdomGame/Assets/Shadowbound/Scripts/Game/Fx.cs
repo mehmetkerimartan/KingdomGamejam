@@ -88,7 +88,7 @@ namespace Shadowbound
         Font font;
         Material additive, solid, beamMaterial, inkBeamMaterial, silhouette;
         // Kenney Particle Pack (CC0) çizimleri; bulunamazsa kodla çizilen şekiller kullanılır.
-        Sprite[] packSlash, packSpark, packSmoke, packScorch, packStar, packTwirl, packTrace, packScratch;
+        Sprite[] packSlash, packSpark, packSmoke, packScorch, packStar, packTwirl, packTrace, packScratch, packRune;
         SpriteRenderer screenEdge;
         Color screenEdgeColor;
         float screenEdgeAlpha;
@@ -139,6 +139,7 @@ namespace Shadowbound
             packTwirl = Pack("twirl_01", "twirl_02", "twirl_03");
             packTrace = Pack("trace_01", "trace_02", "trace_03");
             packScratch = Pack("scratch_01");
+            packRune = Pack("magic_05");
 
             screenEdge = ViewUtil.NewSprite("Ekran kenarı", view.transform,
                 MakeSoftSprite(128, r => Mathf.SmoothStep(0f, 1f, (r - .6f) / .65f)), Color.clear, ScreenOrder);
@@ -346,6 +347,122 @@ namespace Shadowbound
                 p.Stretch = .3f;
             }
             LightFlash(ground + Vector3.up * .5f, new Color(1f, .5f, .25f), 5.4f, 5f, .4f);
+        }
+
+        // Büyücü asasına güç toplar: kıvılcımlar dışarıdan asanın ucuna akar, uçta dönen bir girdap yanar.
+        public void WizardCharge(Vector3 tip)
+        {
+            (Color core, Color rim) = BoltColors(UnitKind.Wizard);
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 from = tip + Random.onUnitSphere * Random.Range(.5f, .8f);
+                Particle p = Spawn(Shape.Dot, true, from, Dim(i % 3 == 0 ? core : rim), Random.Range(.05f, .08f), .28f);
+                p.Velocity = (tip - from) / .28f;
+                p.Drag = 0f;
+                p.EndSize = .02f;
+                p.Delay = Random.Range(0f, .12f);
+            }
+            Particle swirl = Spawn(Pick(packTwirl, Shape.Ring), false, tip, rim.WithAlpha(.8f), .15f, .4f);
+            swirl.EndSize = .45f;
+            swirl.Fade = true;
+            swirl.Spin = -540f;
+            swirl.Curve = Curve.Flash;
+            StarFlash(tip, core, rim, .5f, inkCore: true);
+            LightFlash(tip, rim, 2.2f, 2.5f, .4f);
+        }
+
+        // Büyücünün işaretlediği kare patlar: yerde dönen bir rün yanar, içinden ateş sütunu fışkırır,
+        // kıvılcımlar saçılır, duman yükselir, geride yanık iz kalır. hit: şövalye o karedeyse daha sert.
+        public void MineBlast(Vector3 ground, bool hit)
+        {
+            (Color core, Color rim) = BoltColors(UnitKind.Wizard);
+            // Yerdeki rün ve halka toplanmadan düz çizilir: toplanır shader rengi üçle çarpar ve açık zeminde beyaza döner.
+            Particle rune = Spawn(Pick(packRune, Shape.Ring), false, ground, rim.WithAlpha(.85f), 1.05f, .5f, flat: true);
+            rune.EndSize = 1.25f;
+            rune.Spin = 220f;
+            rune.Fade = true;
+            rune.Drag = 0f;
+            Particle ring = Spawn(Shape.Ring, false, ground, core.WithAlpha(.9f), .3f, .35f, flat: true);
+            ring.EndSize = hit ? 1.8f : 1.4f;
+            ring.Fade = true;
+            ring.Drag = 0f;
+
+            Particle pillar = Spawn(Shape.Glow, true, ground + Vector3.up * .8f, Dim(Dim(Dim(rim))), .45f, .32f);
+            pillar.Aspect = 3.6f;
+            pillar.Curve = Curve.Flash;
+            pillar.EndSize = .2f;
+            pillar.Drag = 0f;
+            pillar.Delay = .06f;
+            StarFlash(ground + Vector3.up * .35f, core, rim, hit ? 1.4f : 1.1f, inkCore: true);
+
+            for (int i = 0; i < 6; i++)
+            {
+                // Alevler: ısınmış duman, yukarı tırmanırken söner.
+                Vector2 at = Random.insideUnitCircle * .3f;
+                Particle flame = Spawn(Pick(packSmoke, Shape.Dot), true, ground + new Vector3(at.x, .2f, at.y), Dim(Dim(i % 2 == 0 ? rim : core)),
+                    .3f, Random.Range(.35f, .5f));
+                flame.EndSize = Random.Range(.6f, .85f);
+                flame.Angle = Random.Range(0f, 360f);
+                flame.Spin = Random.Range(-90f, 90f);
+                flame.Curve = Curve.Puff;
+                flame.Velocity = Vector3.up * Random.Range(2f, 3.2f);
+                flame.Drag = 3f;
+                flame.Delay = .05f + i * .015f;
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 at = Random.insideUnitCircle * .35f;
+                Particle smoke = Spawn(Pick(packSmoke, Shape.Dot), false, ground + new Vector3(at.x, .5f, at.y), Smoke, .3f, Random.Range(.8f, 1.1f));
+                smoke.EndSize = Random.Range(.8f, 1.1f);
+                smoke.Angle = Random.Range(0f, 360f);
+                smoke.Spin = Random.Range(-30f, 30f);
+                smoke.Curve = Curve.Puff;
+                smoke.Velocity = Vector3.up * Random.Range(.8f, 1.4f);
+                smoke.Drag = 2f;
+                smoke.Delay = .15f + i * .03f;
+            }
+            for (int i = 0; i < (hit ? 18 : 12); i++)
+            {
+                Particle p = Spawn(Shape.Shard, true, ground + Vector3.up * .15f, i % 2 == 0 ? rim : core, Random.Range(.08f, .13f), Random.Range(.3f, .45f));
+                Vector2 dir = Random.insideUnitCircle;
+                p.Velocity = new Vector3(dir.x * 2.6f, Random.Range(3.5f, 6f), dir.y * 2.6f);
+                p.Gravity = 11f;
+                p.Stretch = .3f;
+                p.Delay = .05f;
+            }
+            Crackle(ground + Vector3.up * .3f, rim, .9f);
+            Particle scorch = Spawn(Pick(packScorch, Shape.Dot), false, ground, Scorch, .9f, 2.4f, flat: true);
+            scorch.EndSize = 1.05f;
+            scorch.Angle = Random.Range(0f, 360f);
+            scorch.Fade = true;
+            scorch.Sprite.sortingOrder = GroundOrder - 1;
+            LightFlash(ground + Vector3.up * .6f, rim, hit ? 5.5f : 4f, 4f, .4f);
+        }
+
+        // Goblinin fırlattığı taş yere çarpar: toz bulutu, sekip dağılan taş kırıkları, küçük bir halka.
+        public void RockImpact(Vector3 ground)
+        {
+            Ring(ground, DustColor, .2f, 1.4f, .3f);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 dir = Random.insideUnitCircle.normalized;
+                Particle p = Spawn(Pick(packSmoke, Shape.Dot), false, ground + new Vector3(dir.x * .2f, .15f, dir.y * .2f), DustColor,
+                    .2f, Random.Range(.45f, .7f));
+                p.EndSize = Random.Range(.45f, .7f);
+                p.Angle = Random.Range(0f, 360f);
+                p.Curve = Curve.Puff;
+                p.Velocity = new Vector3(dir.x * 1.8f, Random.Range(.4f, .9f), dir.y * 1.8f);
+                p.Drag = 4f;
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                Particle p = Spawn(Shape.Shard, false, ground + Vector3.up * .3f, Color.Lerp(DustColor, Outline, .45f),
+                    Random.Range(.07f, .11f), Random.Range(.4f, .55f));
+                Vector2 dir = Random.insideUnitCircle;
+                p.Velocity = new Vector3(dir.x * 2.4f, Random.Range(2.5f, 4f), dir.y * 2.4f);
+                p.Gravity = 14f;
+                p.Spin = Random.Range(-600f, 600f);
+            }
         }
 
         public void Summon(Vector3 ground)

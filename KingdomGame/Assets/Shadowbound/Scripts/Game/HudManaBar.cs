@@ -4,80 +4,86 @@ using UnityEngine.UI;
 
 namespace Shadowbound
 {
-    // Mana: can halkasıyla aynı taş ve bakır desenden altıgen bir çerçeve, içinde her mana puanı için yan yana
-    // altıgen bir mücevher. Çerçeve (Resources/Hud/HudHexFrame) uçları sabit, ortası her mücevher için bir taş dizisi
-    // uzayacak şekilde döşenir: mana tavanı artınca bar kendiliğinden genişler.
-    // Mücevherler alttan dolar; seçili kartın harcayacakları yanıp söner.
+    // Gölge enerjisi (kuraldaki mana): öteki kutularla aynı kitap kapağı paneli, içinde her enerji puanı için
+    // yan yana küçük bir küre. Panelin uçları sabit, ortası küre sayısı kadar uzar:
+    // enerji tavanı artınca bar genişler. Kürelerin içinde koyu mor sıvı ve dönen bulutlar var; alttan dolarlar,
+    // seçili kartın harcayacakları yanıp söner.
     public partial class HudView
     {
-        // Çerçeve resmi 348x220, iki katı çözünürlükte: 120 piksellik uçlar ve 108 piksellik, bir mücevherlik orta parça.
-        const float HexScale = 1.6f, HexCap = 120 / HexScale, HexPitch = 108 / HexScale, HexHeight = 220 / HexScale;
-        static readonly Color Copper = new Color(.83f, .55f, .27f);
-        static Sprite hexSocket, hexGem;
+        const float ManaCap = 22, ManaHeight = 84;
+        const float GemSize = 52, GemPitch = 60;
+        static readonly Color SocketRim = new Color(.16f, .12f, .21f);
+        static Sprite gemSocket, gemBody, gemShade;
 
-        static float HexEdge(float x, float y) =>
-            Mathf.Max(Mathf.Abs(x), Mathf.Abs(.5f * x + .866f * y), Mathf.Abs(-.5f * x + .866f * y)) / .866f;
-
-        // Bakır kenarlı koyu yuva.
-        static Sprite HexSocket => hexSocket != null ? hexSocket : hexSocket = OrbSprite(128, (x, y) =>
+        // Koyu kenarlı yuva.
+        static Sprite GemSocket => gemSocket != null ? gemSocket : gemSocket = ShapeSprite(96, 96, (x, y) =>
         {
-            float e = HexEdge(x, y);
-            Color inner = Color.Lerp(new Color(.01f, .015f, .04f), new Color(.05f, .07f, .14f), Mathf.Clamp01(.5f + y * .5f));
-            Color c = e > .86f ? Copper * (1.05f - .35f * Mathf.Clamp01(-y)) : inner;
-            c.a = Mathf.Clamp01((1 - e) * 50);
+            float r = Mathf.Sqrt(x * x + y * y);
+            Color inner = Color.Lerp(new Color(.012f, .008f, .03f), new Color(.05f, .03f, .09f), Mathf.Clamp01(.5f + y * .5f));
+            Color c = r > .86f ? SocketRim * (1.15f + .35f * y) : inner;
+            c.a = Mathf.Clamp01((1 - r) * 48);
             return c;
         });
 
-        // Yontulmuş mücevher: düz bir tepe yüzü ve ışığı sol üstten alan altı yan yüz; renk Image'tan gelir.
-        static Sprite HexGem => hexGem != null ? hexGem : hexGem = OrbSprite(128, (x, y) =>
+        // Küre gövdesi: sol üstten ışık alan top; renk Image'tan gelir.
+        static Sprite GemBody => gemBody != null ? gemBody : gemBody = ShapeSprite(96, 96, (x, y) =>
         {
-            float e = HexEdge(x, y);
-            if (e > .84f) return Color.clear;
-            float shade;
-            if (e < .5f) shade = .9f + .1f * y;
-            else
-            {
-                float sector = Mathf.Floor(Mathf.Repeat(Mathf.Atan2(y, x) + Mathf.PI / 6, 2 * Mathf.PI) / (Mathf.PI / 3));
-                float angle = sector * Mathf.PI / 3;
-                float light = Mathf.Cos(angle) * -.55f + Mathf.Sin(angle) * .83f;
-                shade = .62f + .32f * light;
-            }
-            if (Mathf.Abs(e - .5f) < .025f) shade += .18f;
-            return new Color(shade, shade, shade, Mathf.Clamp01((.84f - e) * 60));
+            float r2 = (x * x + y * y) / (.84f * .84f);
+            float z = Mathf.Sqrt(Mathf.Max(0, 1 - r2));
+            float shade = .45f + .55f * Mathf.Max(0, -.35f * x + .45f * y + .82f * z);
+            return new Color(shade, shade, shade, Mathf.Clamp01((1 - Mathf.Sqrt(r2)) * 40));
+        });
+
+        // Camın kenarı koyulaşır: küre derinlik kazanır.
+        static Sprite GemShade => gemShade != null ? gemShade : gemShade = ShapeSprite(96, 96, (x, y) =>
+        {
+            float r = Mathf.Sqrt(x * x + y * y) / .84f;
+            float edge = Mathf.SmoothStep(0, 1, (r - .45f) / .55f) * .8f + Mathf.Clamp01(-y) * .2f;
+            return new Color(0, 0, 0, r > 1 ? 0 : Mathf.Clamp01(edge) * Mathf.Clamp01((1 - r) * 40 + .2f));
         });
 
         void BuildManaBar(RectTransform battle)
         {
-            RectTransform rect = Anchored("Mana", battle, Vector2.right, new Vector2(-30, 24), new Vector2(HexCap * 2 + HexPitch * 2, HexHeight));
+            RectTransform rect = Anchored("Gölge Enerji", battle, Vector2.right, new Vector2(-24, 18), new Vector2(ManaCap * 2 + GemPitch * 2, ManaHeight));
             manaBar = rect.gameObject.AddComponent<HudManaBar>();
 
-            Image frame = Shape(rect, Resources.Load<Sprite>("Hud/HudHexFrame"), Color.white, Center, Vector2.zero, Vector2.zero);
-            frame.rectTransform.anchorMin = Vector2.zero;
-            frame.rectTransform.anchorMax = Vector2.one;
-            frame.type = Image.Type.Tiled;
-            frame.pixelsPerUnitMultiplier = HexScale;
+            Framed(Rect("Panel", rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero), Stone, Metal, Corner(new Vector2(1000, ManaHeight)));
 
-            manaBar.Cells = Rect("Mücevherler", rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            manaBar.Cap = HexCap;
-            manaBar.Pitch = HexPitch;
-            manaBar.GemSize = HexPitch * .84f;
-            manaBar.Socket = HexSocket;
-            manaBar.Gem = HexGem;
+            manaBar.Cells = Rect("Küreler", rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            manaBar.Cap = ManaCap;
+            manaBar.Pitch = GemPitch;
+            manaBar.GemSize = Vector2.one * GemSize;
+            manaBar.Socket = GemSocket;
+            manaBar.Body = GemBody;
+            manaBar.Shade = GemShade;
             manaBar.Gloss = OrbGloss;
+            manaBar.Swirl = OrbSwirl;
+            manaBar.Swirl2 = OrbSwirl2;
 
-            Text title = Heading(rect, "MANA", 24, TextAnchor.MiddleLeft, TopLeft, new Vector2(18, 26), new Vector2(160, 32));
+            Text title = Heading(rect, "GÖLGE ENERJİ", 22, TextAnchor.MiddleLeft, TopLeft, new Vector2(14, 22), new Vector2(260, 30));
             title.color = ViewUtil.Gold;
             title.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2, -2);
             manaBar.Spend = Label(rect, "", 28, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-96, 26), new Vector2(70, 34));
             manaBar.Spend.fontStyle = FontStyle.Bold;
             manaBar.Spend.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2, -2);
-            manaBar.Value = Label(rect, "", 34, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-16, 26), new Vector2(90, 40));
+            manaBar.Value = Label(rect, "", 34, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-12, 26), new Vector2(90, 40));
             manaBar.Value.fontStyle = FontStyle.Bold;
             manaBar.Value.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2, -2);
 
             // Tur düğmeleri barın üstüne dizilir.
-            StackButton(recallButton, new Vector2(-30, HexHeight + 24 + 40 + 84));
-            StackButton(passButton, new Vector2(-30, HexHeight + 24 + 40));
+            StackButton(recallButton, new Vector2(-24, ManaHeight + 18 + 40 + 84));
+            StackButton(passButton, new Vector2(-24, ManaHeight + 18 + 40));
+        }
+
+        // pixel: -1..1 aralığında x ve y.
+        static Sprite ShapeSprite(int width, int height, System.Func<float, float, Color> pixel)
+        {
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    tex.SetPixel(x, y, pixel((x + .5f) / width * 2 - 1, (y + .5f) / height * 2 - 1));
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), Vector2.one * .5f, 100);
         }
 
         static void StackButton(Button button, Vector2 pos)
@@ -90,25 +96,33 @@ namespace Shadowbound
 
     public class HudManaBar : MonoBehaviour
     {
-        public float Cap, Pitch, GemSize;
-        static readonly Color Full = new Color(.3f, .58f, 1f);
-        static readonly Color Spending = new Color(.75f, .93f, 1f);
+        public float Cap, Pitch;
+        public Vector2 GemSize;
+        static readonly Color Liquid = new Color(.26f, .06f, .46f);
+        static readonly Color Cloud = new Color(.78f, .5f, 1f, .5f);
+        static readonly Color Deep = new Color(.05f, .01f, .12f, .65f);
+        static readonly Color Spending = new Color(.95f, .82f, 1f);
 
         public RectTransform Cells;
-        public Sprite Socket, Gem, Gloss;
+        public Sprite Socket, Body, Shade, Gloss, Swirl, Swirl2;
         public Text Value, Spend;
-        readonly List<Image> gems = new List<Image>();
-        readonly List<Image> glosses = new List<Image>();
-        readonly List<float> levels = new List<float>();
+
+        class Cell
+        {
+            public Image Socket, Body, Cloud, Deep, Gloss;
+            public RectTransform Fill;
+            public float Level, Phase;
+        }
+
+        readonly List<Cell> cells = new List<Cell>();
         int mana, spend, max;
-        readonly List<Image> sockets = new List<Image>();
 
         // slots: ileride açılabilecekler dahil yuva sayısı. max'tan sonrakiler kilitli görünür.
         public void Set(int value, int max, int spending, int slots)
         {
-            // Yuvalar ya da o an elde olan fazlası kadar mücevher; bar ona göre uzar.
+            // Yuvalar ya da o an elde olan fazlası kadar küre; bar ona göre uzar.
             int count = Mathf.Max(1, Mathf.Max(slots, Mathf.Max(max, value)));
-            if (gems.Count != count) Build(count);
+            if (cells.Count != count) Build(count);
             this.max = max;
             mana = value;
             spend = Mathf.Clamp(spending, 0, value);
@@ -120,31 +134,35 @@ namespace Shadowbound
         {
             var rect = (RectTransform)transform;
             rect.sizeDelta = new Vector2(Cap * 2 + Pitch * count, rect.sizeDelta.y);
+            var levels = new List<float>();
+            foreach (Cell c in cells) levels.Add(c.Level);
             foreach (Transform child in Cells) Destroy(child.gameObject);
-            gems.Clear();
-            glosses.Clear();
-            sockets.Clear();
+            cells.Clear();
             for (int i = 0; i < count; i++)
             {
-                var cell = new GameObject("Mücevher", typeof(RectTransform)).GetComponent<RectTransform>();
-                cell.SetParent(Cells, false);
-                cell.anchorMin = cell.anchorMax = new Vector2(0, .5f);
-                cell.sizeDelta = Vector2.one * GemSize;
-                cell.anchoredPosition = new Vector2(Cap + (i + .5f) * Pitch, 0);
+                RectTransform root = Piece(Cells, null, Color.clear, GemSize).rectTransform;
+                root.anchorMin = root.anchorMax = new Vector2(0, .5f);
+                root.anchoredPosition = new Vector2(Cap + (i + .5f) * Pitch, 0);
+                var cell = new Cell { Level = i < levels.Count ? levels[i] : 0, Phase = i * 1.7f };
+                cell.Socket = Piece(root, Socket, Color.white, GemSize);
 
-                sockets.Add(Piece(cell, Socket, Color.white, Vector2.one * GemSize));
-                Image gem = Piece(cell, Gem, Full, Vector2.one * GemSize);
-                gem.type = Image.Type.Filled;
-                gem.fillMethod = Image.FillMethod.Vertical;
-                gem.fillOrigin = (int)Image.OriginVertical.Bottom;
-                gem.fillAmount = i < levels.Count ? levels[i] : 0;
-                Image gloss = Piece(cell, Gloss, new Color(1, 1, 1, .35f), new Vector2(GemSize * .42f, GemSize * .2f));
-                gloss.rectTransform.anchoredPosition = new Vector2(-.09f, .22f) * GemSize;
-                gems.Add(gem);
-                glosses.Add(gloss);
+                // Dolum: alttan yükselen bir kırpma; içindeki küre gövdesi kendi şekliyle maskelenir.
+                cell.Fill = Piece(root, null, Color.clear, new Vector2(GemSize.x, 0)).rectTransform;
+                cell.Fill.anchorMin = cell.Fill.anchorMax = cell.Fill.pivot = new Vector2(.5f, 0);
+                cell.Fill.gameObject.AddComponent<RectMask2D>();
+                cell.Body = Piece(cell.Fill, Body, Liquid, GemSize);
+                RectTransform body = cell.Body.rectTransform;
+                body.anchorMin = body.anchorMax = new Vector2(.5f, 0);
+                body.anchoredPosition = new Vector2(0, GemSize.y / 2);
+                body.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+                cell.Cloud = Piece(body, Swirl, Cloud, GemSize * 1.1f);
+                cell.Deep = Piece(body, Swirl2, Deep, GemSize * 1.1f);
+
+                Piece(root, Shade, Color.white, GemSize);
+                cell.Gloss = Piece(root, Gloss, new Color(1, 1, 1, .4f), new Vector2(GemSize.x * .42f, GemSize.y * .24f));
+                cell.Gloss.rectTransform.anchoredPosition = new Vector2(-.1f * GemSize.x, .2f * GemSize.y);
+                cells.Add(cell);
             }
-            while (levels.Count < count) levels.Add(0);
-            if (levels.Count > count) levels.RemoveRange(count, levels.Count - count);
         }
 
         static Image Piece(RectTransform parent, Sprite sprite, Color color, Vector2 size)
@@ -164,19 +182,24 @@ namespace Shadowbound
             float now = Time.unscaledTime;
             float step = 4 * Time.unscaledDeltaTime;
             float blink = .5f + .5f * Mathf.Sin(now * 7f);
-            for (int i = 0; i < gems.Count; i++)
+            for (int i = 0; i < cells.Count; i++)
             {
-                // Mücevherler soldan sağa sırayla dolup boşalır.
-                bool ready = i == 0 || Mathf.Abs(levels[i - 1] - (i - 1 < mana ? 1 : 0)) < .01f;
+                Cell cell = cells[i];
+                // Küreler soldan sağa sırayla dolup boşalır.
+                bool ready = i == 0 || Mathf.Abs(cells[i - 1].Level - (i - 1 < mana ? 1 : 0)) < .01f;
                 float target = i < mana ? 1 : 0;
-                if (ready || target < levels[i]) levels[i] = Mathf.MoveTowards(levels[i], target, step);
-                gems[i].fillAmount = levels[i];
+                if (ready || target < cell.Level) cell.Level = Mathf.MoveTowards(cell.Level, target, step);
+                cell.Fill.sizeDelta = new Vector2(GemSize.x, GemSize.y * cell.Level);
+
                 bool spent = i >= mana - spend && i < mana;
-                gems[i].color = spent ? Spending.WithAlpha(Mathf.Lerp(.2f, 1f, blink)) : Full;
-                glosses[i].enabled = levels[i] > .9f;
+                cell.Body.color = spent ? Color.Lerp(Liquid, Spending, blink * .85f) : Liquid;
+                cell.Cloud.color = spent ? Cloud.WithAlpha(Mathf.Lerp(.2f, .9f, blink)) : Cloud;
+                cell.Cloud.rectTransform.localRotation = Quaternion.Euler(0, 0, now * 22f + cell.Phase * 40f);
+                cell.Deep.rectTransform.localRotation = Quaternion.Euler(0, 0, -now * 14f + cell.Phase * 25f);
+                cell.Gloss.enabled = cell.Level > .9f;
                 // Henüz açılmamış yuva: bakırı sönük, gri ve yarı saydam.
                 bool locked = i >= max && i >= mana;
-                sockets[i].color = locked ? new Color(.42f, .42f, .48f, .55f) : Color.white;
+                cell.Socket.color = locked ? new Color(.42f, .42f, .48f, .55f) : Color.white;
             }
             Spend.color = Spending.WithAlpha(Mathf.Lerp(.45f, 1f, blink));
         }

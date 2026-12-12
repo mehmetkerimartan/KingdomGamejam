@@ -5,7 +5,8 @@ using UnityEngine.UI;
 namespace Shadowbound
 {
     // Ekranın üstünde sıranın kimde olduğunu gösteren portre şeridi: gölge, şövalye, sonra düşmanlar.
-    // HUD'dan ayrı bir tuvalde durur; HUD menüleri bunun üstünde kalır.
+    // HUD'dan ayrı bir tuvalde durur; HUD menüleri bunun üstünde kalır. Portreler ve yazı kutusu HUD'un
+    // gotik demir çerçevesini giyer (Resources/UI/gothic-fill ve gothic-frame).
     public class TurnTrack : MonoBehaviour
     {
         public static readonly object ShadowKey = new object();
@@ -15,13 +16,19 @@ namespace Shadowbound
         static readonly Color EnemyColor = new Color(1f, .32f, .26f);
         static readonly Color Back = new Color(.06f, .04f, .1f, .88f);
         const float Size = 72, Gap = 10, SideGap = 26, Top = -92;
+        // Çerçevenin 88 piksellik köşesi portrede 14 piksel olsun.
+        const float FrameScale = 88f / 14f;
+        static readonly Color Gilt = new Color(.78f, .75f, .82f), GiltDim = new Color(.44f, .42f, .48f);
+        static Sprite gothicFill, gothicFrame;
+        static Sprite GothicFill => gothicFill != null ? gothicFill : gothicFill = Resources.Load<Sprite>("UI/gothic-fill");
+        static Sprite GothicFrame => gothicFrame != null ? gothicFrame : gothicFrame = Resources.Load<Sprite>("UI/gothic-frame");
 
         class Slot
         {
             public object Key;
             public RectTransform Rect;
             public Image Bar;
-            public Outline Edge;
+            public Image Frame;
             public CanvasGroup Group;
             public Color Color;
         }
@@ -29,7 +36,7 @@ namespace Shadowbound
         readonly List<Slot> slots = new List<Slot>();
         RectTransform row;
         Text label;
-        Image labelBack;
+        Image labelBack, labelFrame;
         CanvasGroup group;
         Font font;
         object current;
@@ -55,8 +62,11 @@ namespace Shadowbound
             group = gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = group.interactable = false;
             row = NewRect("Portreler", transform, new Vector2(0, Top), new Vector2(0, Size));
-            labelBack = NewRect("Yazı arkası", transform, new Vector2(0, Top - Size - 12), new Vector2(0, 40)).gameObject.AddComponent<Image>();
-            labelBack.color = new Color(.03f, .02f, .06f, .78f);
+            labelBack = NewRect("Yazı arkası", transform, new Vector2(0, Top - Size - 8), new Vector2(0, 48)).gameObject.AddComponent<Image>();
+            Dress(labelBack, GothicFill, new Color(.17f, .12f, .22f, .95f));
+            labelFrame = NewRect("Çerçeve", labelBack.transform, Vector2.zero, Vector2.zero).gameObject.AddComponent<Image>();
+            Stretch(labelFrame.rectTransform);
+            Dress(labelFrame, GothicFrame, Gilt);
             label = NewRect("Yazı", transform, new Vector2(0, Top - Size - 14), new Vector2(1000, 36)).gameObject.AddComponent<Text>();
             label.font = font;
             label.fontSize = 26;
@@ -95,7 +105,7 @@ namespace Shadowbound
         {
             current = key;
             label.text = text;
-            labelBack.rectTransform.sizeDelta = new Vector2(label.preferredWidth + 40, 40);
+            labelBack.rectTransform.sizeDelta = new Vector2(label.preferredWidth + 56, 48);
             Slot active = slots.Find(s => s.Key == key);
             label.color = active != null ? Color.Lerp(active.Color, Color.white, .55f) : Color.white;
         }
@@ -113,7 +123,7 @@ namespace Shadowbound
                 float alpha = gone ? .18f : done ? .45f : 1f;
                 slot.Rect.localScale = Vector3.one * Mathf.Lerp(slot.Rect.localScale.x, scale, Time.unscaledDeltaTime * 12f);
                 slot.Group.alpha = Mathf.Lerp(slot.Group.alpha, alpha, Time.unscaledDeltaTime * 10f);
-                slot.Edge.effectColor = active ? slot.Color : slot.Color.WithAlpha(.35f);
+                slot.Frame.color = active ? Gilt : GiltDim;
                 slot.Bar.enabled = active;
             }
         }
@@ -123,9 +133,7 @@ namespace Shadowbound
             RectTransform rect = NewRect("Portre", row, new Vector2(x, 0), new Vector2(Size, Size));
             Center(rect);
             Image back = rect.gameObject.AddComponent<Image>();
-            back.color = Color.Lerp(Back, color, shadow ? .45f : .18f).WithAlpha(.9f);
-            Outline edge = rect.gameObject.AddComponent<Outline>();
-            edge.effectDistance = new Vector2(3, -3);
+            Dress(back, GothicFill, Color.Lerp(Back, color, shadow ? .4f : .2f).WithAlpha(.95f));
 
             if (icon != null)
             {
@@ -148,18 +156,41 @@ namespace Shadowbound
                 letter.text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
             }
 
+            Image frame = NewRect("Çerçeve", rect, Vector2.zero, Vector2.zero).gameObject.AddComponent<Image>();
+            Stretch(frame.rectTransform);
+            Dress(frame, GothicFrame, GiltDim);
+
             Image bar = NewRect("Çizgi", rect, new Vector2(0, -Size / 2 - 8), new Vector2(Size - 12, 5)).gameObject.AddComponent<Image>();
             Center(bar.rectTransform);
             bar.color = color;
 
             return new Slot
             {
-                Key = key, Rect = rect, Bar = bar, Edge = edge, Color = color,
+                Key = key, Rect = rect, Bar = bar, Frame = frame, Color = color,
                 Group = rect.gameObject.AddComponent<CanvasGroup>()
             };
         }
 
         static void Center(RectTransform rect) => rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+
+        static void Stretch(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.anchoredPosition = rect.sizeDelta = Vector2.zero;
+        }
+
+        // Doku yoksa düz renk kutuda kalır.
+        static void Dress(Image image, Sprite sprite, Color color)
+        {
+            image.color = color;
+            image.raycastTarget = false;
+            if (sprite == null) return;
+            image.sprite = sprite;
+            // Çerçeve şeridi tekrarlanır, zemin gerilir.
+            image.type = sprite == GothicFrame ? Image.Type.Tiled : Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = FrameScale;
+        }
 
         static RectTransform NewRect(string name, Transform parent, Vector2 pos, Vector2 size)
         {

@@ -325,6 +325,8 @@ namespace Shadowbound
             switch (intent.Type)
             {
                 case IntentType.Attack:
+                    // Uzaktaki hedefe atılan taş bir kez gider; goblin bundan sonra yanına gelip yakından vurur.
+                    if (enemy.HasRock && intent.Tiles.Exists(t => Distance(t, enemy.Pos) > enemy.Def.range)) enemy.HasRock = false;
                     events.Add(new GameEvent { Type = GameEventType.EnemyAttacked, Unit = enemy, Tiles = intent.Tiles });
                     HitKnight(enemy, intent.Tiles, events);
                     break;
@@ -459,7 +461,8 @@ namespace Shadowbound
                 tiles = new List<Vector2Int> { target };
                 return true;
             }
-            if (!TryGetLine(pos, target, out Vector2Int dir, out int length) || length > enemy.Def.range || Blocked(pos, target)) return false;
+            int reach = enemy.HasRock ? Math.Max(enemy.Def.range, enemy.Def.throwRange) : enemy.Def.range;
+            if (!TryGetLine(pos, target, out Vector2Int dir, out int length) || length > reach || Blocked(pos, target)) return false;
             bool diagonal = dir.x != 0 && dir.y != 0;
             switch (enemy.Kind)
             {
@@ -657,7 +660,7 @@ namespace Shadowbound
         Unit Create(UnitKind kind, Vector2Int pos)
         {
             UnitDef def = config.Unit(kind);
-            return new Unit { Id = nextId++, Kind = kind, Def = def, Pos = pos, Hp = def.hp, MaxHp = def.hp };
+            return new Unit { Id = nextId++, Kind = kind, Def = def, Pos = pos, Hp = def.hp, MaxHp = def.hp, HasRock = def.throwRange > 0 };
         }
     }
 }

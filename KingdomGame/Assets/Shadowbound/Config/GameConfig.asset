@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: Shadowbound.Core::Shadowbound.GameConfig
   manaPerTurn: 2
+  manaCap: 5
   abilities:
   - kind: 0
     title: Uzat
@@ -46,6 +47,7 @@ MonoBehaviour:
     hp: 22
     damage: 1
     range: 1
+    throwRange: 0
     steps: 1
     xp: 0
   - kind: 1
@@ -54,14 +56,17 @@ MonoBehaviour:
     hp: 5
     damage: 3
     range: 1
+    throwRange: 0
     steps: 1
     xp: 1
   - kind: 2
     displayName: Goblin
-    description: "Turda 2 kare ko\u015Far, biti\u015Fik kareye vurur."
+    description: "Turda 2 kare ko\u015Far. Elindeki ta\u015F\u0131 bir kez 3 kare
+      uzaktan f\u0131rlat\u0131r, sonra yan\u0131na gelip ta\u015Fla vurur."
     hp: 5
     damage: 3
     range: 1
+    throwRange: 3
     steps: 2
     xp: 1
   - kind: 3
@@ -71,6 +76,7 @@ MonoBehaviour:
     hp: 5
     damage: 2
     range: 6
+    throwRange: 0
     steps: 1
     xp: 2
   - kind: 4
@@ -80,6 +86,7 @@ MonoBehaviour:
     hp: 8
     damage: 3
     range: 3
+    throwRange: 0
     steps: 1
     xp: 2
   - kind: 5
@@ -88,6 +95,7 @@ MonoBehaviour:
     hp: 11
     damage: 3
     range: 2
+    throwRange: 0
     steps: 1
     xp: 3
   - kind: 6
@@ -97,6 +105,7 @@ MonoBehaviour:
     hp: 15
     damage: 3
     range: 3
+    throwRange: 0
     steps: 1
     xp: 3
   - kind: 7
@@ -106,6 +115,7 @@ MonoBehaviour:
     hp: 32
     damage: 4
     range: 0
+    throwRange: 0
     steps: 0
     xp: 5
   - kind: 8
@@ -115,6 +125,7 @@ MonoBehaviour:
     hp: 41
     damage: 2
     range: 8
+    throwRange: 0
     steps: 0
     xp: 5
   rooms:
@@ -268,11 +279,12 @@ MonoBehaviour:
     maxStacks: 1
   - id: 4
     title: Zincirleme
-    description: "Tek kesikte 2 d\xFC\u015Fman \xF6ld\xFCr\xFCrsen 1 mana geri kazan\u0131rs\u0131n."
+    description: "Tek kesikte 2 d\xFC\u015Fman \xF6ld\xFCr\xFCrsen 1 g\xF6lge enerjisi
+      geri kazan\u0131rs\u0131n."
     maxStacks: 1
   - id: 5
     title: "Karanl\u0131k P\u0131nar"
-    description: Her tur 1 mana fazla dolar.
+    description: "Her tur 1 g\xF6lge enerjisi fazla dolar."
     maxStacks: 1
   - id: 6
     title: "\u0130nfaz"

@@ -279,13 +279,15 @@ namespace Shadowbound
             });
         }
 
-        public IEnumerator Lunge(Vector3 target)
+        // throwRock: goblin taşı uzaktan fırlatır; yoksa taşı elinde tutup yakından vurur.
+        public IEnumerator Lunge(Vector3 target, bool throwRock = false)
         {
             Vector3 a = transform.position;
             Vector3 dir = (target - a).normalized * .4f;
             FaceTowards(dir);
             if (attack != null) sprite.sprite = attack;
-            if (rock != null) yield return Throw(target + Vector3.up * .55f);
+            if (rock != null && throwRock) yield return Throw(target + Vector3.up * .55f);
+            else if (rock != null) yield return Bash(a, dir);
             else if (sword != null && heavy)
             {
                 // Sopa ağır: yavaşça geriye kalkar, bir an bekler, önüne zınk diye iner ve yerde kalır.
@@ -332,6 +334,25 @@ namespace Shadowbound
             });
             rock.gameObject.SetActive(false);
             StartCoroutine(Regrab());
+        }
+
+        // Taşı başının üstüne kaldırır, öne atılıp hedefin üstüne indirir.
+        IEnumerator Bash(Vector3 a, Vector3 dir)
+        {
+            Vector3 raised = rockRest + new Vector3(-.08f, .16f, 0);
+            Vector3 struck = rockRest + new Vector3(.18f, -.12f, 0);
+            yield return ViewUtil.Tween(.14f, t => rock.localPosition = Vector3.Lerp(rockRest, raised, ViewUtil.EaseOut(t)));
+            yield return new WaitForSeconds(.05f);
+            yield return ViewUtil.Tween(.1f, t =>
+            {
+                rock.localPosition = Vector3.Lerp(raised, struck, t * t);
+                transform.position = a + dir * t;
+            });
+            yield return ViewUtil.Tween(.2f, t =>
+            {
+                rock.localPosition = Vector3.Lerp(struck, rockRest, ViewUtil.EaseOut(t));
+                transform.position = a + dir * (1f - t);
+            });
         }
 
         IEnumerator Regrab()

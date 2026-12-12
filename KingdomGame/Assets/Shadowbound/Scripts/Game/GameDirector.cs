@@ -653,16 +653,20 @@ namespace Shadowbound
                 case GameEventType.EnemyAttacked:
                     if (e.Unit.Kind == UnitKind.Wizard)
                     {
-                        // Büyücü uzaktan işaretlediği kareleri sırayla patlatır.
-                        StartCoroutine(units[e.Unit].Lunge(ViewUtil.World(e.Tiles[e.Tiles.Count - 1])));
+                        // Büyücü asasına güç toplar, sonra uzaktan işaretlediği kareleri sırayla patlatır.
+                        UnitView wizard = units[e.Unit];
+                        fx.WizardCharge(wizard.Chest + Vector3.up * .45f);
                         sfx.Play(Sound.Cast);
-                        yield return new WaitForSeconds(.25f);
+                        StartCoroutine(wizard.Lunge(ViewUtil.World(e.Tiles[e.Tiles.Count - 1])));
+                        yield return new WaitForSeconds(.32f);
                         foreach (Vector2Int tile in e.Tiles)
                         {
-                            fx.Shockwave(ViewUtil.World(tile));
-                            sfx.Play(Sound.Hit);
-                            StartCoroutine(Shake(tile == battle.Knight.Pos ? .16f : .07f));
-                            yield return new WaitForSeconds(.2f);
+                            bool struck = tile == battle.Knight.Pos;
+                            fx.MineBlast(ViewUtil.World(tile), struck);
+                            sfx.Play(Sound.Hit, .85f + UnityEngine.Random.Range(-.05f, .05f), struck ? 1f : .7f);
+                            StartCoroutine(Shake(struck ? .18f : .08f));
+                            if (struck) fx.HitStop(.05f);
+                            yield return new WaitForSeconds(.18f);
                         }
                     }
                     else if (e.Unit.Kind == UnitKind.Ogre)
@@ -686,7 +690,13 @@ namespace Shadowbound
                         sfx.Play(Sound.Cast);
                         yield return fx.Bolts(e.Unit.Kind, units[e.Unit].Chest, BoltEnds(e.Unit, e.Tiles));
                     }
-                    else yield return units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0]));
+                    else
+                    {
+                        // Goblinin taşı uzaktan uçarak gelir; dibindeyken taşı elinde tutup vurur.
+                        bool thrown = Battle.Distance(e.Unit.Pos, e.Tiles[0]) > e.Unit.Def.range;
+                        yield return units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0]), thrown);
+                        if (thrown) fx.RockImpact(ViewUtil.World(e.Tiles[0]));
+                    }
                     sfx.Play(Sound.Hit);
                     break;
                 case GameEventType.EnemyLeaped:
@@ -763,8 +773,8 @@ namespace Shadowbound
                     hud.SetXp(run.Xp, run.XpNeeded);
                     break;
                 case GameEventType.ExtraMove:
-                    hud.SetHint("Zincirleme: +1 mana!");
-                    fx.ShowNumber(units[battle.Knight].Chest + Vector3.up * .6f, "+1 mana", ViewUtil.Violet);
+                    hud.SetHint("Zincirleme: +1 gölge enerjisi!");
+                    fx.ShowNumber(units[battle.Knight].Chest + Vector3.up * .6f, "+1 enerji", ViewUtil.Violet);
                     yield return new WaitForSeconds(.35f);
                     break;
                 case GameEventType.IntentsPlanned:
@@ -791,14 +801,9 @@ namespace Shadowbound
             int[] costs = list.Select(a => a.cost).ToArray();
             bool[] usable = Enumerable.Range(0, list.Count).Select(i => AwaitingMove && battle.CanUse(i)).ToArray();
             int selected = AwaitingMove ? selectedAbility : -1;
-            string tutorial = RoomIndex == 0 && AwaitingMove ? Tutorial : "";
             hud.SetAbilities(titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana, list.Select(a => a.kind).ToArray(), run.ManaCap);
-            hud.SetHint(tutorial);
+            hud.SetHint("");
         }
-
-        const string Tutorial =
-            "Bir kart seç, mor kareye tıkla. Gölge şövalyenin ayağından uzanır; arada kalan her düşman kesilir.\n" +
-            "Manayı bitirmen gerekmez: Boşluk ile şövalyeye geç, bir kare yürüt. Kırmızı karelere düşman vuracak.";
 
         void RefreshHud()
         {

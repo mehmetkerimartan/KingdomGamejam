@@ -53,7 +53,7 @@ namespace Shadowbound
             cardsText = Label(battle, "", 24, TextAnchor.UpperLeft, TopLeft, new Vector2(46, -158), new Vector2(430, 420));
             cardsText.color = new Color(.82f, .74f, 1f);
 
-            RectTransform roomBox = Box("Oda", battle, new Vector2(.5f, 1), new Vector2(0, -18), new Vector2(560, 58));
+            RectTransform roomBox = Box("Oda", battle, new Vector2(.5f, 1), new Vector2(0, -14), new Vector2(560, 62));
             roomText = Heading(roomBox, "", 28, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(560, 58));
             hintText = Label(battle, "", 28, TextAnchor.MiddleCenter, new Vector2(.5f, 0), new Vector2(0, 30), new Vector2(1060, 84));
 
@@ -85,7 +85,11 @@ namespace Shadowbound
         }
 
         public void SetRoom(string text) => roomText.text = text;
-        public void SetHint(string text) => hintText.text = text;
+        public void SetHint(string text)
+        {
+            hintText.text = text;
+            FitHint();
+        }
         public void SetPassEnabled(bool enabled) => passButton.interactable = enabled;
 
         public void SetHp(int hp, int max) => hpOrb.Set(hp, max);
@@ -149,7 +153,7 @@ namespace Shadowbound
             {
                 int index = i;
                 float x = (i - (offer.Count - 1) / 2f) * 430;
-                Button card = MakeButton(panel, "", Center, new Vector2(x, -20), new Vector2(380, 500), () => onPick(index), "card");
+                Button card = MakeButton(panel, "", Center, new Vector2(x, -20), new Vector2(380, 500), () => onPick(index));
                 Transform face = card.transform;
                 Heading(face, offer[i].title, 42, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -50), new Vector2(340, 110)).color = ViewUtil.Gold;
                 Label(face, offer[i].description, 29, TextAnchor.UpperCenter, new Vector2(.5f, 1), new Vector2(0, -190), new Vector2(320, 230));
@@ -197,9 +201,12 @@ namespace Shadowbound
         static RectTransform Box(string label, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             RectTransform rect = Anchored(label, parent, anchor, pos, size);
-            Framed(rect, "box", Stone, Metal, Mathf.Clamp(Mathf.Min(size.x, size.y) / 110, .55f, 1));
+            Framed(rect, Stone, Metal, Corner(size));
             return rect;
         }
+
+        // Çerçeve kutunun kısa kenarına göre incelir ki köşe rozetleri birbirine binmesin.
+        static float Corner(Vector2 size) => Mathf.Clamp(Mathf.Min(size.x, size.y) / 240, .24f, .32f);
 
         Text Label(Transform parent, string text, int size, TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box)
         {
@@ -230,16 +237,16 @@ namespace Shadowbound
             return fill;
         }
 
-        Button MakeButton(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, string style = "button")
+        Button MakeButton(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick)
         {
             RectTransform rect = Anchored("Düğme", parent, anchor, pos, size);
-            Image image = Framed(rect, style, Color.white, Metal, Mathf.Clamp(Mathf.Min(size.x, size.y) / 110, .5f, .8f));
+            Image image = Framed(rect, Color.white, Metal, Corner(size));
             image.raycastTarget = true;
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             ColorBlock colors = button.colors;
-            colors.normalColor = new Color(.15f, .12f, .2f);
+            colors.normalColor = new Color(.2f, .14f, .27f);
             colors.highlightedColor = new Color(.32f, .2f, .5f);
             colors.pressedColor = new Color(.46f, .3f, .72f);
             colors.selectedColor = colors.normalColor;

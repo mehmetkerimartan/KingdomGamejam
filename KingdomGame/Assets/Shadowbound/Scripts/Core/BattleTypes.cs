@@ -22,6 +22,8 @@ namespace Shadowbound
         public int Hp;
         public int MaxHp;
         public int TurnCount;
+        // Goblin taşını henüz fırlatmadı; fırlatınca yanına koşup yakından vurur.
+        public bool HasRock;
         // Bağ bu düşmanı kesti ve düşman hâlâ bağın üstünde; bağdan tamamen çıkana kadar yeniden kesilmez.
         public bool BondMarked;
         public Intent Intent = new Intent();
