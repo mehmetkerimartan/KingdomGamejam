@@ -86,9 +86,8 @@ namespace Shadowbound
                 card.Art.preserveAspect = true;
                 window.gameObject.AddComponent<RectMask2D>();
 
-                card.Title = Label(rect, "", 26, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -102), new Vector2(190, 32));
+                card.Title = Heading(rect, "", 24, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -102), new Vector2(190, 32));
                 card.Title.color = ViewUtil.Gold;
-                card.Title.fontStyle = FontStyle.Bold;
                 card.Description = Label(rect, "", 17, TextAnchor.UpperCenter, new Vector2(.5f, 1), new Vector2(0, -136), new Vector2(178, 84));
                 card.Description.horizontalOverflow = HorizontalWrapMode.Wrap;
                 Label(rect, $"[{i + 1}]", 16, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-14, -14), new Vector2(40, 20)).color = new Color(.7f, .64f, .8f);

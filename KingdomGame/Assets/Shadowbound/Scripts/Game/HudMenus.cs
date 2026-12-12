@@ -32,7 +32,7 @@ namespace Shadowbound
         {
             CloseMenus();
             RectTransform page = PushPage("Ana menü", TitleShade);
-            Label(page, "Shadowbound", 120, TextAnchor.MiddleCenter, Center, new Vector2(0, 300), new Vector2(1600, 160)).color = ViewUtil.Violet;
+            Heading(page, "Shadowbound", 120, TextAnchor.MiddleCenter, Center, new Vector2(0, 300), new Vector2(1600, 160)).color = ViewUtil.Violet;
             Label(page, "Bir şövalye. Bir gölge. Aralarında tek bir bağ.", 34, TextAnchor.MiddleCenter, Center, new Vector2(0, 195), new Vector2(1400, 60)).color = Muted;
 
             var items = new List<(string, Action)>
@@ -51,7 +51,7 @@ namespace Shadowbound
         {
             CloseMenus();
             RectTransform page = PushPage("Duraklatıldı", PageShade);
-            Label(page, "Duraklatıldı", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 280), new Vector2(1200, 120));
+            Heading(page, "Duraklatıldı", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 280), new Vector2(1200, 120));
 
             var items = new List<(string, Action)>
             {
@@ -67,7 +67,7 @@ namespace Shadowbound
         public void ShowSettings()
         {
             RectTransform page = PushPage("Ayarlar", PageShade);
-            Label(page, "Ayarlar", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 400), new Vector2(1200, 120));
+            Heading(page, "Ayarlar", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 400), new Vector2(1200, 120));
 
             float y = 250;
             const float Step = 92;
@@ -131,7 +131,7 @@ namespace Shadowbound
         public void ShowHelp()
         {
             RectTransform page = PushPage("Nasıl oynanır", PageShade);
-            Label(page, "Nasıl oynanır", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 400), new Vector2(1200, 120));
+            Heading(page, "Nasıl oynanır", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 400), new Vector2(1200, 120));
 
             HelpColumn(page, -420, "Bağ",
                 "Sen bir şövalyenin gölgesisin. Şövalye kendi başına yürür ve savaşır.\n\n" +
@@ -159,7 +159,7 @@ namespace Shadowbound
         public void ShowConfirm(string question, string detail, string yes, Action onYes)
         {
             RectTransform page = PushPage("Onay", PageShade);
-            Label(page, question, 60, TextAnchor.MiddleCenter, Center, new Vector2(0, 140), new Vector2(1500, 100));
+            Heading(page, question, 60, TextAnchor.MiddleCenter, Center, new Vector2(0, 140), new Vector2(1500, 100));
             if (detail.Length > 0) Label(page, detail, 32, TextAnchor.MiddleCenter, Center, new Vector2(0, 50), new Vector2(1300, 60)).color = Muted;
             MakeButton(page, yes, Center, new Vector2(-220, -110), new Vector2(380, 84), onYes);
             MakeButton(page, "Vazgeç  [Esc]", Center, new Vector2(220, -110), new Vector2(380, 84), () => Back());
@@ -237,7 +237,7 @@ namespace Shadowbound
         void HelpColumn(Transform page, float x, string title, string body)
         {
             RectTransform box = Box(title, page, Center, new Vector2(x, 20), new Vector2(780, 620));
-            Label(box, title, 40, TextAnchor.MiddleLeft, TopLeft, new Vector2(36, -24), new Vector2(700, 60)).color = ViewUtil.Gold;
+            Heading(box, title, 40, TextAnchor.MiddleLeft, TopLeft, new Vector2(36, -24), new Vector2(700, 60)).color = ViewUtil.Gold;
             Text text = Label(box, body, 28, TextAnchor.UpperLeft, TopLeft, new Vector2(36, -100), new Vector2(708, 500));
             text.supportRichText = true;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;

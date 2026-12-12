@@ -15,6 +15,7 @@ namespace Shadowbound
         static readonly Vector2 Center = new Vector2(.5f, .5f);
 
         [SerializeField] Font font;
+        Font bodyFont, titleFont;
 
         Transform root;
         Text roomText, xpText, hintText, cardsText, tooltipText, bannerText, recallText;
@@ -23,7 +24,10 @@ namespace Shadowbound
         CanvasGroup battleGroup, bannerGroup;
         GameObject overlay;
 
-        public Font Font => font;
+        public Font Font => BodyFont;
+
+        Font BodyFont => bodyFont != null ? bodyFont : bodyFont = Resources.Load<Font>("UI/AlegreyaSans-Regular") ?? font;
+        Font TitleFont => titleFont != null ? titleFont : titleFont = Resources.Load<Font>("UI/Cinzel-Bold") ?? BodyFont;
         public event Action PassClicked;
         public event Action RecallClicked;
         public event Action PauseClicked;
@@ -51,7 +55,7 @@ namespace Shadowbound
             cardsText.color = new Color(.82f, .74f, 1f);
 
             RectTransform roomBox = Box("Oda", battle, new Vector2(.5f, 1), new Vector2(0, -18), new Vector2(560, 58));
-            roomText = Label(roomBox, "", 32, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(560, 58));
+            roomText = Heading(roomBox, "", 28, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(560, 58));
             hintText = Label(battle, "", 28, TextAnchor.MiddleCenter, new Vector2(.5f, 0), new Vector2(0, 30), new Vector2(1060, 84));
 
             passButton = MakeButton(battle, "Turu geç  [Boşluk]", new Vector2(1, 0), new Vector2(-284, 40), new Vector2(330, 72), () => PassClicked?.Invoke());
@@ -64,7 +68,7 @@ namespace Shadowbound
             tooltipText = Label(tooltip, "", 24, TextAnchor.UpperLeft, TopLeft, new Vector2(20, -16), new Vector2(390, 160));
 
             RectTransform banner = Box("Afiş", root, Center, Vector2.zero, new Vector2(2600, 190));
-            bannerText = Label(banner, "", 60, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(1600, 180));
+            bannerText = Heading(banner, "", 60, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(1600, 180));
             bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
             bannerGroup.alpha = 0;
             bannerGroup.blocksRaycasts = false;
@@ -131,7 +135,7 @@ namespace Shadowbound
         public void ShowMessage(string title, string body, string button, Action onClick, string button2 = null, Action onClick2 = null)
         {
             RectTransform panel = OpenOverlay();
-            Label(panel, title, 92, TextAnchor.MiddleCenter, Center, new Vector2(0, 250), new Vector2(1500, 130));
+            Heading(panel, title, 92, TextAnchor.MiddleCenter, Center, new Vector2(0, 250), new Vector2(1500, 130));
             Label(panel, body, 34, TextAnchor.MiddleCenter, Center, new Vector2(0, 30), new Vector2(1240, 320));
             bool two = button2 != null;
             MakeButton(panel, button, Center, new Vector2(two ? -220 : 0, -230), new Vector2(400, 92), onClick);
@@ -141,14 +145,14 @@ namespace Shadowbound
         public void ShowCards(List<CardDef> offer, Action<int> onPick)
         {
             RectTransform panel = OpenOverlay();
-            Label(panel, "Bağ güçleniyor: bir kart seç", 54, TextAnchor.MiddleCenter, Center, new Vector2(0, 330), new Vector2(1300, 80));
+            Heading(panel, "Bağ güçleniyor: bir kart seç", 54, TextAnchor.MiddleCenter, Center, new Vector2(0, 330), new Vector2(1300, 80));
             for (int i = 0; i < offer.Count; i++)
             {
                 int index = i;
                 float x = (i - (offer.Count - 1) / 2f) * 430;
                 Button card = MakeButton(panel, "", Center, new Vector2(x, -20), new Vector2(380, 500), () => onPick(index));
                 Transform face = card.transform;
-                Label(face, offer[i].title, 42, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -50), new Vector2(340, 110)).color = ViewUtil.Gold;
+                Heading(face, offer[i].title, 42, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -50), new Vector2(340, 110)).color = ViewUtil.Gold;
                 Label(face, offer[i].description, 29, TextAnchor.UpperCenter, new Vector2(.5f, 1), new Vector2(0, -190), new Vector2(320, 230));
                 Label(face, $"[{i + 1}]", 28, TextAnchor.MiddleCenter, new Vector2(.5f, 0), new Vector2(0, 24), new Vector2(100, 40));
             }
@@ -202,7 +206,7 @@ namespace Shadowbound
         Text Label(Transform parent, string text, int size, TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box)
         {
             var label = Anchored("Yazı", parent, anchor, pos, box).gameObject.AddComponent<Text>();
-            label.font = font;
+            label.font = BodyFont;
             label.fontSize = size;
             label.alignment = align;
             label.color = Ink;
@@ -210,6 +214,13 @@ namespace Shadowbound
             label.raycastTarget = false;
             label.verticalOverflow = VerticalWrapMode.Overflow;
             return label;
+        }
+
+        Text Heading(Transform parent, string text, int size, TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box)
+        {
+            Text heading = Label(parent, text, size, align, anchor, pos, box);
+            heading.font = TitleFont;
+            return heading;
         }
 
         static RectTransform Bar(Transform parent, Vector2 pos, Color color)
@@ -245,7 +256,7 @@ namespace Shadowbound
                 Clicked?.Invoke();
                 onClick();
             });
-            if (text.Length > 0) Label(rect, text, 30, TextAnchor.MiddleCenter, Center, Vector2.zero, size);
+            if (text.Length > 0) Label(rect, text, 30, TextAnchor.MiddleCenter, Center, Vector2.zero, size).fontStyle = FontStyle.Bold;
             return button;
         }
     }

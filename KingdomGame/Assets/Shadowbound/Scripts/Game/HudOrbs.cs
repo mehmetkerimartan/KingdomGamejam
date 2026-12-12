@@ -47,7 +47,7 @@ namespace Shadowbound
             orb.Value = Label(rect, "", 44, TextAnchor.MiddleCenter, Center, Vector2.zero, new Vector2(OrbSize, 60));
             orb.Value.fontStyle = FontStyle.Bold;
             orb.Value.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2, -2);
-            Text title = Label(rect, caption, 22, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, 30), new Vector2(OrbSize, 28));
+            Text title = Heading(rect, caption, 22, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, 30), new Vector2(OrbSize, 28));
             title.color = ViewUtil.Gold;
             title.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
             return orb;

@@ -81,6 +81,8 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
+| Cinzel (başlık fontu) | Natanael Gama, https://github.com/NDISCOVER/Cinzel | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
+| Alegreya Sans (yazı fontu) | Huerta Tipográfica, https://github.com/huertatipografica/Alegreya-Sans | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
 
 ### Ses ve müzik
 
