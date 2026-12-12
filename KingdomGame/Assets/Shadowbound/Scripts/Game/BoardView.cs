@@ -30,6 +30,7 @@ namespace Shadowbound
         SpriteRenderer knightStep;
         RoomDarkness darkness;
         Atmosphere atmosphere;
+        CameraControl cameraControl;
         RoomMap roomMap, nextMap;
         Camera view;
         float moodT;
@@ -130,6 +131,8 @@ namespace Shadowbound
             }
             darkness.Place(view, area, height, strength);
             atmosphere.Place(area, height);
+            // Oyuncu tekerlekle yakınlaştırır, sağ tuşla kaydırır; kamera sahnede sonradan hazır olabilir.
+            if (cameraControl == null && Camera.main != null) cameraControl = CameraControl.Attach(Camera.main, this);
         }
 
         static Rect Area(RoomView room, RoomMap map)

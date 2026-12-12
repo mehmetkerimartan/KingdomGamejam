@@ -8,6 +8,8 @@ namespace Shadowbound
     public class UnitView : MonoBehaviour
     {
         const float Scale = 1f;
+        // Boss çizimi öteki karakterlerden iri durur: geniş boss odasında gözden kaçmasın.
+        float size = 1f;
         const float PipSize = 0.13f;
 
         // Elde tutulan silah: kabzası çizimdeki yumruğa oturur, yumruk kabzanın üstüne ayrıca çizilir ki
@@ -38,6 +40,9 @@ namespace Shadowbound
         };
         // Düşman gölgeleri oyuncununki gibi yuvarlak ve koyu, ama soluk kırmızıya çalar.
         static readonly Color CastColor = new Color(.2f, .03f, .04f, .92f);
+        // Şövalyenin altındaki gölge kırmızıya çalmaz; oyuncunun gölgesi bunun üstünden uzanır.
+        static readonly Color KnightCast = new Color(0f, 0f, .01f, .8f);
+        Color castColor;
 
         Sprite idle, attack, hurt;
         Transform body;
@@ -94,7 +99,7 @@ namespace Shadowbound
             hurt = ViewUtil.Pose(unit.Kind, "hurt");
             maxHp = unit.MaxHp;
 
-            SpriteRenderer contact = ViewUtil.NewSprite("Zemin", transform, ViewUtil.Disc, new Color(0, 0, 0, .6f), -4);
+            SpriteRenderer contact = ViewUtil.NewSprite("Zemin", transform, ViewUtil.SoftDisc, new Color(0, 0, 0, .6f), -4);
             contact.transform.localRotation = Quaternion.Euler(90, 0, 0);
             contact.transform.localPosition = Vector3.up * .012f;
             contact.transform.localScale = new Vector3(.62f, .5f, 1);
@@ -122,9 +127,11 @@ namespace Shadowbound
             if (flat == null) flat = new Material(contact.sharedMaterial.shader);
             contact.sharedMaterial = flat;
             big = unit.Kind is UnitKind.Ogre or UnitKind.Centaur or UnitKind.Vizier;
-            if (unit.Kind != UnitKind.Knight)
+            size = unit.Kind == UnitKind.Centaur ? 1.9f : 1f;
             {
-                cast = ViewUtil.NewSprite("Gölgesi", transform, ViewUtil.Disc, CastColor, -4);
+                bool knight = unit.Kind == UnitKind.Knight;
+                castColor = knight ? KnightCast : CastColor;
+                cast = ViewUtil.NewSprite("Gölgesi", transform, ViewUtil.SoftDisc, castColor, knight ? -6 : -4);
                 cast.sharedMaterial = flat;
             }
             sprite.transform.localScale = new Vector3(Scale, Scale * stretch, Scale);
@@ -173,7 +180,7 @@ namespace Shadowbound
             }
             Update();
 
-            float top = (unit.Kind == UnitKind.Skeleton || unit.Kind == UnitKind.Goblin ? 1.3f : 1.78f) * Scale * stretch;
+            float top = (unit.Kind == UnitKind.Skeleton || unit.Kind == UnitKind.Goblin ? 1.3f : unit.Kind == UnitKind.Centaur ? 1.95f : 1.78f) * Scale * stretch * size;
             // Şövalyenin canı arayüzde görünür; başının üstünde yazmaz.
             if (unit.Kind != UnitKind.Knight) BuildHealth(top, font);
             intentText = NewText("Niyet", font, new Vector3(0, top + .34f, 0), .085f, Color.white);
@@ -375,10 +382,11 @@ namespace Shadowbound
             // Zıplarken küçülür; doğarken ve erirken çizimle birlikte büyüyüp söner.
             float lift = Mathf.Clamp01(1f - feet.y * 2.5f);
             float grow = Mathf.Clamp01(body.localScale.y) * Mathf.Clamp01(sprite.transform.localScale.y / (Scale / Mathf.Cos(ViewUtil.CameraPitch * Mathf.Deg2Rad)));
-            float size = Mathf.Max((big ? 1.15f : .8f) * grow * lift, .01f);
+            // Yumuşak lekenin kenarı söndüğü için bir tık geniş: görünen koyu kısım eskisi kadar kalır.
+            float spread = Mathf.Max((big ? 1.35f : .95f) * size * grow * lift, .01f);
             cast.transform.SetPositionAndRotation(new Vector3(feet.x, .03f, feet.z), Quaternion.Euler(90, 0, 0));
-            cast.transform.localScale = new Vector3(size, size, 1);
-            cast.color = CastColor.WithAlpha(CastColor.a * Mathf.Min(1f, sprite.color.a));
+            cast.transform.localScale = new Vector3(spread, spread, 1);
+            cast.color = castColor.WithAlpha(castColor.a * Mathf.Min(1f, sprite.color.a));
         }
 
         void Update()
@@ -386,7 +394,7 @@ namespace Shadowbound
             body.localRotation = Quaternion.Euler(0, ViewUtil.ViewYaw, 0);
             float t = Time.time * 2.1f + breathPhase;
             float breath = Mathf.Sin(t) * .016f;
-            pose.localScale = new Vector3(facing * (1f - breath * .6f), 1f + breath, 1f);
+            pose.localScale = new Vector3(facing * (1f - breath * .6f), 1f + breath, 1f) * size;
             if (sword == null) return;
             // swing: 1 geriye kalkmış, negatif öne savrulmuş. Kabza yumrukta kalır, yalnızca kılıç döner.
             float sway = Mathf.Sin(t * .8f) * 4f;

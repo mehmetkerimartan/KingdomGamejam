@@ -25,11 +25,19 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _DepthEdge: 0.035
-    - _NormalEdge: 0.28
-    - _Saturation: 0.92
-    - _Strength: 0.8
-    - _Thickness: 1.25
+    - _BandMix: 0.8
+    - _Bands: 0
+    - _DepthEdge: 0.006
+    - _HatchSpacing: 8
+    - _HatchStart: 0.22
+    - _HatchStrength: 0.55
+    - _HatchWidth: 0.26
+    - _NormalEdge: 4
+    - _Saturation: 0.9
+    - _Strength: 1
+    - _Thickness: 1.3
+    - _Tint: 0
+    - _TintDarkness: 0.3
     m_Colors:
     - _InkColor: {r: 0.059999965, g: 0.04, b: 0.059999965, a: 1}
   m_BuildTextureStacks: []

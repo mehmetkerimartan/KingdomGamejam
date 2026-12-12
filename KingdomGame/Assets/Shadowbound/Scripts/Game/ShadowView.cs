@@ -12,13 +12,16 @@ namespace Shadowbound
         const int CapSegments = 10;
         const float RootWidth = .3f;
         const float HeadWidth = .5f;
-        const float Rim = .06f;
+        // Kenarın yumuşayan payı: gölge bu genişlikte koyudan saydama söner.
+        const float Rim = .34f;
+        // Yumuşama gövdenin bu kadar içinden başlar: dışarıdan bakınca keskin bir hat kalmaz.
+        const float Inset = .14f;
         const float RestLength = .95f;
         const float Spring = 90f;
         const float Damping = 11f;
         static readonly Color Core = new Color(.01f, .01f, .015f, .96f);
-        // Mor işaretlerden ayrılsın diye kenar da mor değil, yumuşak bir koyuluk.
-        static readonly Color Halo = new Color(0, 0, 0, .35f);
+        // Kenar katmanı gövdenin renginden başlayıp dışa doğru söner: çizgi gibi keskin kenar kalmaz.
+        static readonly Color Halo = new Color(.01f, .01f, .015f, .96f);
 
         Mesh coreMesh, rimMesh;
         Material material;
@@ -120,8 +123,8 @@ namespace Shadowbound
                 float wave = Mathf.Sin(t * Mathf.PI) * Mathf.Sin(t * 4f - Time.time * 2.6f) * sway;
                 spine[i] = feet + dir * (length * t) + side * wave + Vector3.up * .02f;
             }
-            Shape(coreMesh, side, thin, 0, Core.WithAlpha(Core.a * Mathf.Lerp(1f, .55f, limp)));
-            Shape(rimMesh, side, thin, Rim, Halo.WithAlpha(Halo.a * (1f - .7f * limp)));
+            Shape(coreMesh, side, thin, -Inset, Core.WithAlpha(Core.a * Mathf.Lerp(1f, .55f, limp)));
+            Feather(rimMesh, side, thin, Rim, Halo.WithAlpha(Halo.a * Mathf.Lerp(1f, .55f, limp)));
 
             // Gözler başın üstünde, kameraya dönük.
             Vector3 eyeAt = spine[Segments] + Vector3.up * .06f;
@@ -175,6 +178,54 @@ namespace Shadowbound
                 tris[k + 2] = j == CapSegments ? left + 1 : center + j + 1;
             }
             for (int i = 0; i < count; i++) colors[i] = color;
+            mesh.Clear();
+            mesh.vertices = verts;
+            mesh.colors = colors;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+        }
+
+        // Gövdenin kenarından dışa doğru sönen şerit: iki yan ve baştaki yarım daire boyunca.
+        // İç kenar gövdenin rengini taşır, dış kenarın saydamlığı sıfırdır.
+        void Feather(Mesh mesh, Vector3 side, float thin, float width, Color color)
+        {
+            int ring = (Segments + 1) * 2 + CapSegments;
+            var inner = new Vector3[ring];
+            var outward = new Vector3[ring];
+            float half = 0;
+            // Sol kenar kökten başa, baştaki yarım daire, sağ kenar baştan köke: tek bir çevre.
+            for (int i = 0; i <= Segments; i++)
+            {
+                float t = i / (float)Segments;
+                half = Mathf.Max(Mathf.Lerp(RootWidth, HeadWidth, Mathf.SmoothStep(0, 1, Mathf.Pow(t, .7f))) * thin - Inset, .02f);
+                inner[i] = spine[i] - side * half;
+                outward[i] = -side;
+                inner[ring - 1 - i] = spine[i] + side * half;
+                outward[ring - 1 - i] = side;
+            }
+            Vector3 end = spine[Segments], forward = Vector3.Cross(side, Vector3.up);
+            for (int j = 1; j <= CapSegments; j++)
+            {
+                float a = Mathf.PI * j / (CapSegments + 1);
+                Vector3 d = -side * Mathf.Cos(a) + forward * Mathf.Sin(a);
+                inner[Segments + j] = end + d * half;
+                outward[Segments + j] = d;
+            }
+            var verts = new Vector3[ring * 2];
+            var colors = new Color[ring * 2];
+            var tris = new int[(ring - 1) * 6];
+            Color clear = color.WithAlpha(0);
+            for (int i = 0; i < ring; i++)
+            {
+                verts[i * 2] = inner[i];
+                verts[i * 2 + 1] = inner[i] + outward[i] * width;
+                colors[i * 2] = color;
+                colors[i * 2 + 1] = clear;
+                if (i == ring - 1) break;
+                int k = i * 6, v = i * 2;
+                tris[k] = v; tris[k + 1] = v + 2; tris[k + 2] = v + 1;
+                tris[k + 3] = v + 1; tris[k + 4] = v + 2; tris[k + 5] = v + 3;
+            }
             mesh.Clear();
             mesh.vertices = verts;
             mesh.colors = colors;

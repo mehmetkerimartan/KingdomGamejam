@@ -16,7 +16,7 @@ namespace Shadowbound
         public static readonly Color Gold = new Color(1f, 0.82f, 0.4f);
         public static readonly Color HealGreen = new Color(0.4f, 1f, 0.5f);
 
-        static Sprite square, disc, frame, fill, hatch;
+        static Sprite square, disc, softDisc, frame, fill, hatch;
 
         // Resources/Characters/goblin_attack.png gibi; dosya yoksa null.
         public static Sprite Pose(UnitKind kind, string pose) =>
@@ -43,6 +43,12 @@ namespace Shadowbound
 
         public static Sprite Square => square != null ? square : square = MakeSprite(8, (x, y) => 1f);
         public static Sprite Disc => disc != null ? disc : disc = MakeSprite(64, (x, y) => Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 16f));
+        // Ortası dolu, kenarı yavaşça sönen leke: yer gölgeleri keskin durmasın.
+        public static Sprite SoftDisc => softDisc != null ? softDisc : softDisc = MakeSprite(128, (x, y) =>
+        {
+            float r = Mathf.Sqrt(x * x + y * y);
+            return 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.3f, 1f, r));
+        });
         public static Sprite Frame => frame != null ? frame : frame = MakeSprite(64, (x, y) => { float d = RoundBox(x, y); return Edge(-d) * Edge(d + .17f); });
         public static Sprite Fill => fill != null ? fill : fill = MakeSprite(64, (x, y) => Edge(-RoundBox(x, y)));
         public static Sprite Hatch => hatch != null ? hatch : hatch = MakeSprite(128, (x, y) =>
