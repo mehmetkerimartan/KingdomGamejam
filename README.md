@@ -64,7 +64,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini, odalardaki alçak taş duvarlar, korkuluklar ve çevredeki kamp, mangal, fener köşeleri de aynı paketlerin parçalarıyla kuruldu; odanın dışını karartan perde ve kenar kararması kodla yapıldı |
 | Kare işaretleri, gölgeler ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri, oyuncunun yerdeki esnek gölgesi, düşmanların yer gölgeleri ve karakterlerin ince beyaz konturu (shader) kodla çizilen basit şekiller. Şövalye, kılıç, goblinler, taş, ogre ve sopası takımın çizimi; kılıcın ve sopanın elde tutulup savrulması, taşın fırlatılması, gölgenin tur sonunda pasifçe geri sürünmesi ve karakterlerin nefes alması kodla yapıldı |
 | Geçici görsel | Claude Code | Prototipteki karakterler kodla üretildi; takımın çizimleriyle değiştiriliyor |
-| Efektler | Claude Code | Kesik, hasar, ölüm, ruh, büyü topu ve bağ efektleri; parçacıklar, ışık parlamaları ve sayılar kodla çizilen basit şekillerden. Renkler ve tarz Berke'nin yönlendirmesiyle |
+| Efektler | Claude Code | Kesik, hasar, ölüm, ruh, büyü topu ve bağ efektleri; vurulanın beyaz parlaması, geri tepmesi, hit stop ve sarsıntı kodla yapıldı. Kesik hilalleri, kıvılcımlar, duman, yanık izi, ruh girdabı ve izleri Kenney Particle Pack'in çizimleri; ışın, ışık parlamaları, sayılar ve kalan parçacıklar kodla çizilen basit şekiller. Paket seçimi, renkler ve tarz Berke'nin yönlendirmesiyle |
 | Ses seçimi | Claude Code | Sesler ve müzikler insan yapımı CC0 kayıtlar (kaynaklar aşağıda); yapay zekâyla ses üretilmedi. Hangi kaydın nerede çalacağı seçildi, sessiz başlangıçlar kesildi ve ses seviyeleri eşitlendi; Berke'nin isteğiyle |
 | Denge botu | Claude Code | Odaları bütün kurallarıyla oynayan bot ve kazanma oranı raporları; düşman değerleri bu raporlara göre ayarlandı |
 
@@ -84,6 +84,12 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Fantasy UI Borders (panel, düğme ve kart çerçeveleri, başlık süsü) | Kenney, https://kenney.nl/assets/fantasy-ui-borders | CC0 (`Art/UI/Licenses`) |
 | Cinzel (başlık fontu) | Natanael Gama, https://github.com/NDISCOVER/Cinzel | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
 | Alegreya Sans (yazı fontu) | Huerta Tipográfica, https://github.com/huertatipografica/Alegreya-Sans | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
+
+### Efektler
+
+| Kaynak | Yazar / Link | Lisans |
+|--------|--------------|--------|
+| Particle Pack (kesik, kıvılcım, duman, yanık, yıldız, girdap ve iz çizimleri) | Kenney, https://kenney.nl/assets/particle-pack | CC0 (`Resources/Fx/Kenney/License.txt`) |
 
 ### Ses ve müzik
 

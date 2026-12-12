@@ -87,6 +87,8 @@ namespace Shadowbound
         Camera view;
         Font font;
         Material additive, solid, beamMaterial, inkBeamMaterial, silhouette;
+        // Kenney Particle Pack (CC0) çizimleri; bulunamazsa kodla çizilen şekiller kullanılır.
+        Sprite[] packSlash, packSpark, packSmoke, packScorch, packStar, packTwirl, packTrace, packScratch;
         SpriteRenderer screenEdge;
         Color screenEdgeColor;
         float screenEdgeAlpha;
@@ -129,10 +131,24 @@ namespace Shadowbound
                 Mathf.Min(.3f - Mathf.Abs(x), .9f - Mathf.Abs(y)),
                 Mathf.Min(.3f - Mathf.Abs(y), .9f - Mathf.Abs(x))));
 
+            packSlash = Pack("slash_01", "slash_02", "slash_03", "slash_04");
+            packSpark = Pack("spark_01", "spark_02", "spark_03", "spark_04");
+            packSmoke = Pack("smoke_01", "smoke_02", "smoke_04", "smoke_07");
+            packScorch = Pack("scorch_01", "scorch_02", "scorch_03");
+            packStar = Pack("star_06", "star_07", "star_08");
+            packTwirl = Pack("twirl_01", "twirl_02", "twirl_03");
+            packTrace = Pack("trace_01", "trace_02", "trace_03");
+            packScratch = Pack("scratch_01");
+
             screenEdge = ViewUtil.NewSprite("Ekran kenarı", view.transform,
                 MakeSoftSprite(128, r => Mathf.SmoothStep(0f, 1f, (r - .6f) / .65f)), Color.clear, ScreenOrder);
             screenEdge.sharedMaterial = solid;
         }
+
+        static Sprite[] Pack(params string[] names) =>
+            names.Select(n => Resources.Load<Sprite>("Fx/Kenney/" + n)).Where(s => s != null).ToArray();
+
+        Sprite Pick(Sprite[] set, Shape fallback) => set.Length > 0 ? set[Random.Range(0, set.Length)] : sprites[fallback];
 
         public void SetZone(Zone zone) => accent = zone == Zone.Gothic ? GothicAccent : DungeonAccent;
 
@@ -153,7 +169,31 @@ namespace Shadowbound
                 p.Drag = 2.5f;
                 p.Stretch = .35f;
             }
+            if (packScratch.Length > 0)
+            {
+                // Pençe izinin çizgileri resimde 45 derece eğik; ışının yönüne çevrilir.
+                Particle claw = Spawn(packScratch[0], true, (from + to) * .5f, Violet, 1.4f, .26f);
+                claw.Angle = ScreenAngle(to - from) - 45f;
+                claw.Curve = Curve.Flash;
+                claw.EndSize = 1.7f;
+                claw.Drag = 0f;
+                claw.Sprite.sortingOrder = ParticleOrder + 2;
+            }
+            for (int i = 0; i < 3; i++)
+                Crackle(Vector3.Lerp(from, to, (i + 1) / 4f), i % 2 == 0 ? SoulCore : Violet, .6f);
             LightFlash((from + to) * .5f + Vector3.up * .3f, Violet, 4.2f, 4.5f, .3f);
+        }
+
+        // Kısa ömürlü çatırdayan kıvılcım; rastgele açıyla çakar ve söner.
+        void Crackle(Vector3 pos, Color color, float size)
+        {
+            if (packSpark.Length == 0) return;
+            Particle p = Spawn(Pick(packSpark, Shape.Star), true, pos, color, size, .16f);
+            p.Angle = Random.Range(0f, 360f);
+            p.Curve = Curve.Flash;
+            p.EndSize = size * 1.25f;
+            p.Drag = 0f;
+            p.Sprite.sortingOrder = ParticleOrder + 5;
         }
 
         // Çizimin adı UnitView'da "Çizim"; bulunamazsa parlama atlanır.
@@ -188,6 +228,17 @@ namespace Shadowbound
                 p.Gravity = 10f;
                 p.Stretch = .35f;
             }
+            Crackle(chest, knight ? main : SoulCore, .75f + .05f * amount);
+            Crackle(chest, main, .6f);
+            if (packStar.Length > 0)
+            {
+                // Toplanır çizim bloom'da beyaza döner; kısık renk çakmanın şeklini korur.
+                Particle star = Spawn(Pick(packStar, Shape.Star), true, chest, Dim(knight ? Color.white : SoulCore), .7f + .05f * amount, .14f);
+                star.Angle = Random.Range(-20f, 20f);
+                star.Curve = Curve.Flash;
+                star.Drag = 0f;
+                star.Sprite.sortingOrder = ParticleOrder + 6;
+            }
             LightFlash(chest, main, 2.1f, 2.5f, .2f);
             if (knight) ScreenEdge(ViewUtil.Danger, .4f);
             Vector3 at = chest + Vector3.up * .4f + (knight ? view.transform.right * .55f : Vector3.zero);
@@ -201,8 +252,10 @@ namespace Shadowbound
             for (int i = 0; i < 9; i++)
             {
                 Vector3 offset = Random.insideUnitSphere * .35f;
-                Particle p = Spawn(Shape.Dot, false, chest + offset + Vector3.down * .2f, Smoke, .15f, Random.Range(.5f, .8f));
-                p.EndSize = Random.Range(.45f, .7f);
+                Particle p = Spawn(Pick(packSmoke, Shape.Dot), false, chest + offset + Vector3.down * .2f, Smoke, .25f, Random.Range(.6f, .9f));
+                p.EndSize = Random.Range(.7f, 1.05f);
+                p.Angle = Random.Range(0f, 360f);
+                p.Spin = Random.Range(-40f, 40f);
                 p.Curve = Curve.Puff;
                 p.Velocity = offset * 2f + Vector3.up * Random.Range(.6f, 1.2f);
                 p.Drag = 3f;
@@ -224,12 +277,33 @@ namespace Shadowbound
             pulse.Fade = true;
             pulse.Drag = 0f;
             // Ruh: gövdeden ayrılıp yavaşça yükselen parlak bir öz ve arkasında iz bırakan kıvılcımlar.
-            Particle soul = Spawn(Shape.Glow, true, chest, SoulCore, .5f, 1.1f);
-            soul.EndSize = .15f;
+            Particle soul = Spawn(Shape.Glow, true, chest, Dim(Dim(SoulCore)), .32f, 1.1f);
+            soul.EndSize = .12f;
             soul.Velocity = Vector3.up * 1.6f;
             soul.Gravity = -1.2f;
             soul.Drag = .8f;
             soul.Delay = .1f;
+            if (packTwirl.Length > 0)
+            {
+                Particle swirl = Spawn(Pick(packTwirl, Shape.Ring), true, chest, Dim(SoulCore), .7f, 1f);
+                swirl.EndSize = .3f;
+                swirl.Velocity = Vector3.up * 1.6f;
+                swirl.Gravity = -1.2f;
+                swirl.Drag = .8f;
+                swirl.Spin = 420f;
+                swirl.Delay = .1f;
+            }
+            for (int i = 0; i < 3 && packTrace.Length > 0; i++)
+            {
+                // İz çizimleri dikey; yukarı akan ruhun ardında kalır.
+                Vector2 side = Random.insideUnitCircle * .25f;
+                Particle trail = Spawn(Pick(packTrace, Shape.Shard), true, chest + new Vector3(side.x, 0, side.y), Violet, .55f, .7f);
+                trail.Velocity = Vector3.up * Random.Range(2f, 2.8f);
+                trail.Gravity = -1f;
+                trail.Drag = 1f;
+                trail.EndSize = .2f;
+                trail.Delay = .15f + i * .06f;
+            }
             for (int i = 0; i < 8; i++)
             {
                 Particle spark = Spawn(Shape.Star, true, chest + Random.insideUnitSphere * .12f, i % 2 == 0 ? SoulCore : Violet,
@@ -239,8 +313,9 @@ namespace Shadowbound
                 spark.Spin = Random.Range(-360f, 360f);
                 spark.Delay = .1f + i * .04f;
             }
-            Particle scorch = Spawn(Shape.Dot, false, ground, Scorch, .9f, 2.2f, flat: true);
-            scorch.EndSize = 1f;
+            Particle scorch = Spawn(Pick(packScorch, Shape.Dot), false, ground, Scorch, 1.1f, 2.2f, flat: true);
+            scorch.EndSize = 1.25f;
+            scorch.Angle = Random.Range(0f, 360f);
             scorch.Fade = true;
             scorch.Sprite.sortingOrder = GroundOrder - 1;
             LightFlash(chest, Violet, 3.6f, 3.5f, .45f);
@@ -397,6 +472,8 @@ namespace Shadowbound
                 p.Stretch = .35f;
             }
             Ring(pos + Vector3.down * .55f, rim, .25f, 1.4f, .35f);
+            Crackle(pos, rim, .8f);
+            Crackle(pos, core, .55f);
             LightFlash(pos, rim, 3f, 2.5f, .25f);
         }
 
@@ -490,14 +567,15 @@ namespace Shadowbound
         void CrescentCut(Vector3 chest)
         {
             float angle = ScreenAngle(slashDir) + Random.Range(-15f, 15f);
-            Particle outer = Spawn(Shape.Crescent, false, chest, Violet, 1.25f, .22f);
+            Sprite arc = Pick(packSlash, Shape.Crescent);
+            Particle outer = Spawn(arc, false, chest, Violet, 1.25f, .22f);
             outer.Angle = angle;
             outer.Curve = Curve.Flash;
             outer.EndSize = 1.55f;
             outer.Fade = true;
             outer.Drag = 0f;
             outer.Sprite.sortingOrder = ParticleOrder + 3;
-            Particle inner = Spawn(Shape.Crescent, false, chest, Ink, .9f, .18f);
+            Particle inner = Spawn(arc, false, chest, Ink, .9f, .18f);
             inner.Angle = angle;
             inner.Curve = Curve.Flash;
             inner.EndSize = 1.1f;
@@ -527,10 +605,13 @@ namespace Shadowbound
             screenEdgeAlpha = Mathf.Max(screenEdgeAlpha, alpha);
         }
 
-        Particle Spawn(Shape shape, bool glow, Vector3 pos, Color color, float size, float life, bool flat = false)
+        Particle Spawn(Shape shape, bool glow, Vector3 pos, Color color, float size, float life, bool flat = false) =>
+            Spawn(sprites[shape], glow, pos, color, size, life, flat);
+
+        Particle Spawn(Sprite sprite, bool glow, Vector3 pos, Color color, float size, float life, bool flat = false)
         {
             SpriteRenderer r = pool.Count > 0 ? pool.Pop() : ViewUtil.NewSprite("Parçacık", transform, null, Color.white, 0);
-            r.sprite = sprites[shape];
+            r.sprite = sprite;
             r.sharedMaterial = glow ? additive : solid;
             r.sortingOrder = flat ? GroundOrder : ParticleOrder;
             r.color = Color.clear;
