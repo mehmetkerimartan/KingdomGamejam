@@ -60,7 +60,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
-| Menüler, ayarlar ve arayüz | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; can ve mana kürelerinin kodu; Kenney çerçevelerinin ve fontların seçilip arayüze yerleştirilmesi. Duygu'nun isteği ve yönlendirmesiyle |
+| Menüler, ayarlar ve arayüz | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; can küresi ve altıgen mana barının kodu (taş halka ve altıgen çerçeve Dungeon Pack'in taş kemer dokusundan üretildi; dönen sıvı, altıgen mücevherler ve yanıp sönen mana bedeli kodla); Kenney çerçevelerinin ve fontların seçilip arayüze yerleştirilmesi. Duygu'nun isteği ve yönlendirmesiyle |
 | Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini, odalardaki alçak taş duvarlar, korkuluklar ve çevredeki kamp, mangal, fener köşeleri de aynı paketlerin parçalarıyla kuruldu; odanın dışını karartan perde ve kenar kararması kodla yapıldı |
 | Kare işaretleri, gölgeler ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri, oyuncunun yerdeki esnek gölgesi, düşmanların yer gölgeleri ve karakterlerin ince beyaz konturu (shader) kodla çizilen basit şekiller. Şövalye, kılıç, goblinler, taş, ogre ve sopası takımın çizimi; kılıcın ve sopanın elde tutulup savrulması, taşın fırlatılması, gölgenin tur sonunda pasifçe geri sürünmesi ve karakterlerin nefes alması kodla yapıldı |
 | Geçici görsel | Claude Code | Prototipteki karakterler kodla üretildi; takımın çizimleriyle değiştiriliyor |
@@ -74,7 +74,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
-| FANTASTIC Dungeon Pack (zemin, dungeon odaları, eşyalar ve ateş efektleri) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
+| FANTASTIC Dungeon Pack (zemin, dungeon odaları, eşyalar ve ateş efektleri; can küresinin halkası ve altıgen mana çerçevesi de bu paketin taş kemer dokusundan üretildi: `Resources/Hud`) | Tidal Flask, https://www.tidalflask.com | Fab'den alınan ücretli paket; dosyalar ayrıca dağıtılamaz |
 | Modular Cathedral Kit (gotik duvarlar, pencereler, sütunlar, kuleler) | SigilsVault (Kevin Barany), https://sigilsvault.itch.io/modular-cathedral-kit | CC0 |
 
 ### Arayüz

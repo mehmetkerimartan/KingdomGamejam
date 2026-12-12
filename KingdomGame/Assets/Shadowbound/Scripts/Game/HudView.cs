@@ -110,10 +110,10 @@ namespace Shadowbound
             recallText.text = cooldown > 0 ? $"Geri Çağır  ({cooldown} tur)" : "Geri Çağır  [R]";
         }
 
-        // selected: seçili yoksa -1
+        // selected: seçili yoksa -1. manaSlots: mana barındaki yuva sayısı (açılmamışlar kilitli görünür).
         public void SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana,
-            AbilityKind[] kinds = null) =>
-            ShowHand(titles, descriptions, costs, usable, selected, mana, maxMana, kinds);
+            AbilityKind[] kinds = null, int manaSlots = 0) =>
+            ShowHand(titles, descriptions, costs, usable, selected, mana, maxMana, kinds, manaSlots);
 
         public void SetTooltip(Unit unit)
         {

@@ -65,6 +65,7 @@ namespace Shadowbound
     {
         [Header("Tur")]
         [Tooltip("Her tur başında dolan mana.")] public int manaPerTurn = 2;
+        [Tooltip("Kartlarla artan mana en fazla buraya çıkar; mana barındaki yuva sayısı da budur.")] public int manaCap = 5;
         public List<AbilityDef> abilities = new List<AbilityDef>
         {
             new AbilityDef { kind = AbilityKind.Extend, title = "Uzat", cost = 1, reach = 2,

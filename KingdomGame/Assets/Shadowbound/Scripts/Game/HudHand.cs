@@ -7,17 +7,17 @@ using UnityEngine.UI;
 namespace Shadowbound
 {
     // Savaş ekranının altındaki kart eli. Tıklanan ya da 1-2-3 ile seçilen kart öne çıkar,
-    // harcayacağı mana sağ alttaki kürede altın renkle görünür.
+    // harcayacağı mana sağ alttaki mana barında yanıp söner.
     public partial class HudView
     {
-        const float CardWidth = 200, CardHeight = 280, CardGap = 18, CardSunk = -62;
+        // Kartlar dinlenirken ekranın altına gömülür, yalnızca resim, ad ve bedel görünür; tahtayı kapatmaz.
+        const float CardWidth = 200, CardHeight = 280, CardGap = 18, CardSunk = -150;
         static readonly Color CardBack = new Color(.08f, .055f, .12f, .97f);
         static readonly Color CardArt = new Color(.16f, .1f, .26f);
         static readonly Color CardRim = new Color(.74f, .58f, .32f);
         static readonly Color CardRimSelected = new Color(.88f, .76f, 1f);
         static readonly Color CardRimIdle = new Color(.32f, .29f, .36f);
-        static readonly Color ManaCore = new Color(.36f, .2f, .74f);
-        static readonly Color ManaPreview = new Color(1f, .78f, .3f);
+        static readonly Color ManaCore = new Color(.1f, .3f, .86f);
 
         RectTransform hand;
         readonly List<HandCard> handCards = new List<HandCard>();
@@ -33,16 +33,16 @@ namespace Shadowbound
             // Kartlar alt ortayı, can küresi sol alt köşeyi aldı; ipucu ikisinin arasına geçer.
             RectTransform hint = hintText.rectTransform;
             hint.anchorMin = hint.anchorMax = hint.pivot = Vector2.zero;
-            hint.anchoredPosition = new Vector2(284, 40);
-            hint.sizeDelta = new Vector2(340, 220);
-            hintText.fontSize = 23;
+            hint.anchoredPosition = new Vector2(296, 40);
+            hint.sizeDelta = new Vector2(320, 220);
+            hintText.fontSize = 22;
             hintText.alignment = TextAnchor.LowerLeft;
             hintText.verticalOverflow = VerticalWrapMode.Truncate;
             hintText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
         }
 
         void ShowHand(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected,
-            int mana, int maxMana, AbilityKind[] kinds)
+            int mana, int maxMana, AbilityKind[] kinds, int manaSlots)
         {
             if (handCards.Count != titles.Length) BuildCards(titles.Length);
             for (int i = 0; i < handCards.Count; i++)
@@ -60,7 +60,7 @@ namespace Shadowbound
             }
 
             int spend = selected >= 0 && selected < costs.Length && usable[selected] ? costs[selected] : 0;
-            manaOrb.Set(mana, maxMana, spend);
+            manaBar.Set(mana, maxMana, spend, manaSlots);
         }
 
         void BuildCards(int count)
@@ -134,8 +134,27 @@ namespace Shadowbound
         public CanvasGroup Group;
         bool hover;
 
-        public void OnPointerEnter(PointerEventData e) => hover = true;
-        public void OnPointerExit(PointerEventData e) => hover = false;
+        // Üstüne gelinen kart seçili karttan da önde durur.
+        static int hovering;
+        static bool AnyHover => hovering > 0;
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            if (!hover) hovering++;
+            hover = true;
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            if (hover) hovering--;
+            hover = false;
+        }
+
+        void OnDisable()
+        {
+            if (hover) hovering--;
+            hover = false;
+        }
         public void OnPointerClick(PointerEventData e)
         {
             if (Usable) Clicked?.Invoke(Index);
@@ -144,14 +163,15 @@ namespace Shadowbound
         void Update()
         {
             var rect = (RectTransform)transform;
-            bool lifted = hover && Usable;
-            float y = Rest + (Selected ? 48 : lifted ? 30 : Usable ? 0 : -36);
-            float scale = Selected ? 1.08f : lifted ? 1.04f : 1f;
+            // Fare üstüne gelince kart bütünüyle yukarı çıkar ve okunur; seçili kart biraz yukarıda bekler.
+            bool lifted = hover;
+            float y = Rest + (lifted ? 168 : Selected ? 46 : Usable ? 0 : -26);
+            float scale = lifted ? 1.08f : Selected ? 1.04f : 1f;
             float k = 1 - Mathf.Exp(-14 * Time.unscaledDeltaTime);
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, Mathf.Lerp(rect.anchoredPosition.y, y, k));
             rect.localScale = Vector3.one * Mathf.Lerp(rect.localScale.x, scale, k);
             Group.alpha = Mathf.Lerp(Group.alpha, Usable || Selected ? 1 : .55f, k);
-            if (Selected) transform.SetAsLastSibling();
+            if (lifted || Selected && !AnyHover) transform.SetAsLastSibling();
         }
     }
 }

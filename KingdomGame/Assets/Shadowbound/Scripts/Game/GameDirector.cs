@@ -793,7 +793,7 @@ namespace Shadowbound
             bool[] usable = Enumerable.Range(0, list.Count).Select(i => AwaitingMove && battle.CanUse(i)).ToArray();
             int selected = AwaitingMove ? selectedAbility : -1;
             string tutorial = RoomIndex == 0 && AwaitingMove ? Tutorial : "";
-            hud.SetAbilities(titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana, list.Select(a => a.kind).ToArray());
+            hud.SetAbilities(titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana, list.Select(a => a.kind).ToArray(), run.ManaCap);
             hud.SetHint(tutorial);
         }
 
