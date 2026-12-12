@@ -43,7 +43,7 @@ MonoBehaviour:
     displayName: "\u015E\xF6valye"
     description: "Kendi oynar: biti\u015Fikteki d\xFC\u015Fmana vurur, yoksa en yak\u0131na
       y\xFCr\xFCr."
-    hp: 12
+    hp: 22
     damage: 1
     range: 1
     steps: 1
@@ -51,16 +51,16 @@ MonoBehaviour:
   - kind: 1
     displayName: "\u0130skelet"
     description: "Biti\u015Fik kareye vurur."
-    hp: 4
-    damage: 5
+    hp: 5
+    damage: 3
     range: 1
     steps: 1
     xp: 1
   - kind: 2
     displayName: Goblin
     description: "Turda 2 kare ko\u015Far, biti\u015Fik kareye vurur."
-    hp: 4
-    damage: 5
+    hp: 5
+    damage: 3
     range: 1
     steps: 2
     xp: 1
@@ -68,8 +68,8 @@ MonoBehaviour:
     displayName: "B\xFCy\xFCc\xFC"
     description: "6 kare uzaktan \u015F\xF6valyenin ve yan\u0131ndaki iki karenin
       alt\u0131n\u0131 i\u015Faretler; s\u0131ras\u0131 gelince s\u0131rayla patlarlar."
-    hp: 4
-    damage: 3
+    hp: 5
+    damage: 2
     range: 6
     steps: 1
     xp: 2
@@ -77,16 +77,16 @@ MonoBehaviour:
     displayName: Cleric
     description: "Yaral\u0131 dostunu 2 iyile\u015Ftirir. Yoksa \xE7aprazda 3 kareye
       vurur."
-    hp: 6
-    damage: 5
+    hp: 8
+    damage: 3
     range: 3
     steps: 1
     xp: 2
   - kind: 5
     displayName: "M\u0131zrakl\u0131 muhaf\u0131z"
     description: "D\xFCz \xE7izgide 2 kareye m\u0131zrak saplar."
-    hp: 9
-    damage: 5
+    hp: 11
+    damage: 3
     range: 2
     steps: 1
     xp: 3
@@ -94,8 +94,8 @@ MonoBehaviour:
     displayName: "Sopal\u0131 ogre"
     description: "Yava\u015Ft\u0131r. Sopas\u0131n\u0131 \xF6n\xFCndeki 3 kareye
       birden indirir."
-    hp: 12
-    damage: 5
+    hp: 15
+    damage: 3
     range: 3
     steps: 1
     xp: 3
@@ -103,8 +103,8 @@ MonoBehaviour:
     displayName: At
     description: "L \xE7izerek z\u0131plar, indi\u011Fi yere ve d\xF6rt kom\u015Fusuna
       3 hasar verir. Sonra bir tur dinlenir."
-    hp: 26
-    damage: 6
+    hp: 32
+    damage: 4
     range: 0
     steps: 0
     xp: 5
@@ -112,8 +112,8 @@ MonoBehaviour:
     displayName: Vezir
     description: "Bir tur d\xFCz, bir tur \xE7apraz b\xFCt\xFCn \xE7izgilere vurur.
       \xDC\xE7\xFCnc\xFC turda iskelet \xE7a\u011F\u0131r\u0131r."
-    hp: 33
-    damage: 4
+    hp: 41
+    damage: 2
     range: 8
     steps: 0
     xp: 5

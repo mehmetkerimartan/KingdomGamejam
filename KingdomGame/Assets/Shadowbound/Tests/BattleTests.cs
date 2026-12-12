@@ -173,6 +173,34 @@ namespace Shadowbound.Tests
         }
 
         [Test]
+        public void SteppingNextToAnEnemyProvokesItsAttack()
+        {
+            Battle battle = Make(T(1, 1), T(1, 1), (UnitKind.Ogre, T(3, 1)), (UnitKind.Ogre, T(7, 7)));
+            Unit ogre = battle.EnemyAt(T(3, 1));
+            Assert.AreEqual(IntentType.Move, ogre.Intent.Type);
+            List<GameEvent> events = battle.Use(Step, T(2, 1));
+            Assert.AreEqual(IntentType.Attack, ogre.Intent.Type, "dibine giren şövalyeye vurmaya hazırlanır");
+            CollectionAssert.Contains(ogre.Intent.Tiles, T(2, 1));
+            Assert.IsTrue(events.Exists(e => e.Type == GameEventType.IntentsPlanned), "kırmızı kare hemen görünür");
+            int before = battle.Knight.Hp;
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(before - ogre.Def.damage, battle.Knight.Hp);
+        }
+
+        [Test]
+        public void SteppingAwayFromAnEnemyStillDodgesItsAttack()
+        {
+            Battle battle = Make(T(2, 1), T(2, 1), (UnitKind.Ogre, T(3, 1)), (UnitKind.Ogre, T(7, 7)));
+            Assert.AreEqual(IntentType.Attack, battle.EnemyAt(T(3, 1)).Intent.Type);
+            int before = battle.Knight.Hp;
+            battle.Use(Step, T(1, 1));
+            battle.Pass();
+            battle.ResolveWorld();
+            Assert.AreEqual(before, battle.Knight.Hp);
+        }
+
+        [Test]
         public void StepIntoLineWithShadowCutsBetween()
         {
             Battle battle = Make(T(1, 2), T(3, 1), (UnitKind.Skeleton, T(2, 1)), (UnitKind.Ogre, T(7, 7)));

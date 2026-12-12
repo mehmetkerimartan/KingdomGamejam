@@ -196,7 +196,29 @@ namespace Shadowbound
             }
             else CutAndChain(events);
             CheckCleared(events);
+            if (!Cleared) Provoke(events);
             return events;
+        }
+
+        // Şövalye bir düşmanın dibine girerse o düşman yürümeyi ya da beklemeyi bırakıp ona vurmaya hazırlanır;
+        // kırmızı kare hemen görünür, şövalye yeniden uzaklaşırsa kaçabilir. Uzaktan büyü yapanlar ve
+        // özel saldırısı olanlar kendi düzeninde kalır, iyileştirmeye hazırlanan rahip de iyileştirir.
+        void Provoke(List<GameEvent> events)
+        {
+            bool changed = false;
+            foreach (Unit enemy in Enemies)
+            {
+                if (enemy.Kind is UnitKind.Wizard or UnitKind.Vizier or UnitKind.Centaur) continue;
+                if (Distance(enemy.Pos, Knight.Pos) != 1) continue;
+                Intent intent = enemy.Intent;
+                bool idle = intent.Type is IntentType.Move or IntentType.Wait;
+                bool missing = intent.Type == IntentType.Attack && !intent.Tiles.Contains(Knight.Pos);
+                if (!idle && !missing) continue;
+                if (!CanAttackFrom(enemy, enemy.Pos, out List<Vector2Int> strike)) continue;
+                enemy.Intent = new Intent { Type = IntentType.Attack, Tiles = strike };
+                changed = true;
+            }
+            if (changed) events.Add(new GameEvent { Type = GameEventType.IntentsPlanned });
         }
 
         void TryAddMove(List<Vector2Int> moves, Vector2Int tile)
