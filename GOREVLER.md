@@ -2,19 +2,39 @@
 
 Geliştirme Pazar 17:30'da bitiyor, teslim 18:30'da kapanıyor. Başlamadan önce ve her push'tan önce `git pull --rebase`. Herkes kendi dosyalarında çalışır; başkasının dosyasında değişiklik gerekiyorsa sahibine yazar.
 
-## Yeni oynanış
+## Oyun şu an böyle
 
-**Gölge artık ayrı bir karakter değil, şövalyenin içinden çıkan gölgesi** (LoL'deki Vex gibi). Tur başında şövalyenin ayağının dibinde durur, oyuncu onu dışarı uzatır, tur oynanıp bitince şövalyenin o anki yerine geri döner. Gölge her tur şövalyeden başlar.
+**Gölge ayrı bir karakter değil, şövalyenin içinden çıkan gölgesi** (LoL'deki Vex gibi). Tur başında şövalyenin ayağının dibinde durur, oyuncu onu dışarı uzatır, tur bitince şövalyenin o anki yerine geri döner.
 
-**Her tur solda 3 seçenek çıkar.** Oyuncu birini seçer, gidebileceği kareler yanar, kareye tıklar, mana düşer. Mana yettikçe aynı turda birden fazla seçenek kullanılabilir.
+**Seçenekler ekranın altında kart olarak durur** (`HudHand.cs`). Oyuncu kartı seçer, gidebileceği kareler yanar, kareye tıklar, mana düşer. Mana yettikçe aynı turda birden fazla kart oynanır. Çek kaldırıldı.
 
-| Tuş | Seçenek | Mana |
+| Tuş | Kart | Mana |
 |---|---|---|
-| 1 | Gölgeyi 2 kareye kadar uzat | 1 |
-| 2 | Şövalyeyi gölgeye doğru çek | 1 |
-| 3 | Gölgeyi 4 kareye kadar uzat | 2 |
+| 1 | Uzat: gölgeyi 2 kareye kadar uzat | 1 |
+| 2 | Uzun uzat: gölgeyi 4 kareye kadar uzat | 2 |
+| 3 | Adım: şövalyeyi bir kare yürüt, turda bir kez | 0 |
 
-Tur başına 2 mana, her tur yenilenir. Bağ kesiği aynı kalıyor: gölge ile şövalye aynı çizgideyse aradaki düşmanlar kesilir. Üçüncü seçenek ve sayılar başlangıç önerisi, oynayarak değişecek.
+Tur başına 2 mana. Bağ, şövalye ile gölge arasında hangi açıda olursa olsun değdiği bütün düşmanları keser; gölgenin durduğu kare de sayılır ve bağ alçak engellerin üstünden geçer. Gölgeyi uzatınca ya da şövalyeyi yürütünce bağın üstündeki her düşman yeniden kesilir. Tur sonundaki dönüş kesmez. Karakterler tıklamayı tutmaz, tıklama arkadaki kareye gider.
+
+## Cumartesi yeni işler (Mehmet'ten)
+
+Hepsi Pazar 12:00'ye kadar. Yeni hazır asset kullanırsan lisansına bak, adını, sahibini, adresini ve lisansını README'deki hazır içerik tablosuna yaz. Ücretli paketlerin dosyaları repodan dışarı çıkmaz.
+
+**Berke**
+1. **Düşmanlar daha güçlü olsun.** Bütün düşmanların canını ve hasarını artır (`GameConfig.asset` içindeki `units`). Bağ artık engellerin üstünden geçiyor ve her hamlede yeniden kesiyor; oyun bu yüzden kolaylaştı. Denge botuyla odaları yeniden ayarla, testleri güncelle.
+2. **Vuruşlar tatmin etsin.** Kesik ve hasar anı şimdikinden zengin olsun: vurulanın beyaz parlayıp geri tepmesi, kısa duraksama (hit stop), sarsıntı, büyük hasar sayıları (öldüren vuruş başka renkte), ölümde parçacık ve ruh efekti, kesik sesine ikinci bir katman. Birden çok düşman kesilince her vuruş ayrı hissedilsin.
+3. **Hasar efektini hazır bir efekt paketiyle değiştir.** Şimdiki kesik ve hasar efekti fena değil ama kodla çizilmiş; hazır bir VFX paketinin kesik, kıvılcım ve kan/duman efektlerini koy, gerekiyorsa şimdikini onların üstüne ekle (`Fx.cs`).
+
+**Duygu**
+1. **Can ve mana Diablo'daki gibi küre olsun.** Sol altta kırmızı can küresi, sağ altta mor mana küresi; içindeki sıvı dolu/boş oranı kadar dolu, üstünde sayı. Sol üstteki can çubuğu ve kartların solundaki şimdiki mana yuvarlağı kalkar. Kart eli ve mana kodu `HudHand.cs`'te, bu dosya artık senin.
+2. **Arayüz temaya uysun, hazır asset ile.** 7. maddeyi düz renklerle değil, hazır bir fantastik arayüz paketiyle yap: kart çerçeveleri, düğmeler, paneller, düşman bilgi kutusu, oda adı, menüler, kart seçme ekranı. Türkçe harfleri tam bir font.
+
+**Mehmet**
+1. **Animasyonlar hatalı.** Yürüme, vuruş, hasar alma ve ölüm sırasında bozuk görünenleri oynayarak listele ve düzelt.
+2. **Kılıç hâlâ şövalyenin elinde değil.** Kılıcın tutulduğu nokta şövalyenin eline otursun; beklerken ve vururken elden ayrılmasın.
+3. **Şövalyenin başındaki can yazısı kalksın.** Can artık Duygu'nun kırmızı küresinde görünecek.
+4. **Gölgenin tur sonu dönüşü pasif görünsün.** Şu an dönüş, saldırırken olduğu gibi hızlı ve güçlü; ama dönüşte hasar vermiyor ve bu garip duruyor. Dönerken yavaşlasın, sönükleşip incelsin, gözleri kapansın; saldırıdan açıkça ayrılsın.
+5. **Kare işaretlerini hazır asset ile değiştir.** Gidilebilen, kesik atılacak ve tehlikeli kareler fena değil ama kodla çizilmiş; hazır bir rün/işaret paketinin çizimlerini koy, renk ayrımı kalsın.
 
 ## Berke: kurallar, ses, müzik
 
@@ -35,7 +55,7 @@ Dosyalar: `Scripts/Core/`, `Tests/`, `Config/GameConfig.asset`, `GameDirector.cs
 
 ## Duygu: arayüz
 
-Dosyalar: `HudView.cs`, `HudMenus.cs`, `GameSettings.cs`, `Prefabs/Hud.prefab`, `Art/UI/`
+Dosyalar: `HudView.cs`, `HudHand.cs`, `HudMenus.cs`, `GameSettings.cs`, `Prefabs/Hud.prefab`, `Art/UI/`
 
 1. **Sol panel.** Üç seçenek alt alta: ikon, ad, mana bedeli, tuşu. Seçili olan belli olsun, manası yetmeyen sönük dursun. Üzerine gelince kısa açıklama çıksın.
 2. **Mana göstergesi** panelin üstünde.
@@ -81,5 +101,5 @@ Dosyalar: `BoardView.cs`, `RoomView.cs`, `UnitView.cs`, `ShadowView.cs`, `ViewUt
 | Cumartesi 14:00 | Duygu: boş `SetAbilities`. Mehmet: şövalye ve kılıç |
 | Cumartesi 17:00 | Berke: yeni tur kuralı |
 | Cumartesi 22:00 | Sol panel, gerçek sesler, kare işaretleri, kolonlar |
-| Pazar 12:00 | Müzik, arayüz stili, oda çevreleri, çizimler |
+| Pazar 12:00 | Müzik, arayüz stili, oda çevreleri, çizimler, Cumartesi yeni işler |
 | Pazar 15:00 | Yeni özellik yok; hata düzeltme, denge, build |
