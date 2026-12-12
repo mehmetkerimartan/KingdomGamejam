@@ -130,8 +130,11 @@ namespace Shadowbound.EditorTools
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Custom;
-            // Karakterin pivotu ayak tabanında; ayrı çizilen kılıcınki kabzada, vuruşta oradan döner.
-            settings.spritePivot = assetPath.EndsWith("_sword.png") ? new Vector2(.517f, .326f) : new Vector2(.5f, .125f);
+            // Karakterin pivotu ayak tabanında. Ayrı çizilen parçalar kendi ortalarından döner:
+            // kılıç kabzasından, goblinin taşı kendi merkezinden.
+            settings.spritePivot = assetPath.EndsWith("_sword.png") ? new Vector2(.517f, .326f)
+                : assetPath.EndsWith("_rock.png") ? new Vector2(.3545f, .6655f)
+                : new Vector2(.5f, .125f);
             importer.SetTextureSettings(settings);
         }
     }

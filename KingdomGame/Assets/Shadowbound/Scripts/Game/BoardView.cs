@@ -26,10 +26,8 @@ namespace Shadowbound
 
         readonly List<SpriteRenderer> abyss = new List<SpriteRenderer>();
         RoomView previousRoom;
-        LineRenderer bond;
         LineRenderer knightPlan;
         SpriteRenderer knightStep;
-        float bondFlash;
 
         public Transform UnitsRoot { get; private set; }
         public RoomView Room { get; private set; }
@@ -39,7 +37,6 @@ namespace Shadowbound
         {
             UnitsRoot = new GameObject("Karakterler").transform;
             UnitsRoot.SetParent(transform, false);
-            bond = NewLine("Bağ", 5);
             knightPlan = NewLine("Şövalyenin planı", -1);
             knightStep = ViewUtil.NewSprite("Şövalyenin adımı", transform, ViewUtil.Disc, new Color(.45f, .85f, 1f, .75f), -5);
             knightStep.transform.rotation = Quaternion.Euler(90, 0, 0);
@@ -109,7 +106,6 @@ namespace Shadowbound
             foreach (Transform soul in souls.Values) Destroy(soul.gameObject);
             souls.Clear();
             foreach (Transform unit in UnitsRoot) Destroy(unit.gameObject);
-            bond.enabled = false;
             ClearMarks();
         }
 
@@ -238,18 +234,10 @@ namespace Shadowbound
             Destroy(soul.gameObject);
         }
 
-        public void DrawBond(Vector3 knight, Vector3 shadow, bool aligned)
-        {
-            bond.enabled = true;
-            bondFlash = Mathf.MoveTowards(bondFlash, 0, Time.deltaTime * 4f);
-            Color calm = aligned ? ViewUtil.Violet : ViewUtil.Violet.WithAlpha(.45f);
-            Color c = Color.Lerp(calm, Color.white, bondFlash);
-            bond.startColor = bond.endColor = c;
-            bond.startWidth = bond.endWidth = (aligned ? .07f : .035f) + bondFlash * .3f;
-            bond.SetPosition(0, knight);
-            bond.SetPosition(1, shadow + Vector3.up * .08f);
-        }
+        // Bağı artık yerdeki gölgenin kendisi gösteriyor; ayrı çizgi çizilmiyor.
+        // GameDirector bu iki metodu çağırdığı için duruyorlar.
+        public void DrawBond(Vector3 knight, Vector3 shadow, bool aligned) { }
 
-        public void FlashBond() => bondFlash = 1f;
+        public void FlashBond() { }
     }
 }

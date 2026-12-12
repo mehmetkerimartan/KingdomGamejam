@@ -3,140 +3,177 @@ using UnityEngine;
 
 namespace Shadowbound
 {
+    // Oyuncu, şövalyenin yere düşen gölgesidir. Eli ayağı yok: ayaklarından çıkan, uca doğru
+    // genişleyen, ucu yuvarlak tek parça bir karanlık ve başında iki göz. Gittiği kareye kadar
+    // uzar, yay gibi esneyerek toplanır. Bu nesnenin konumu gölgenin başıdır; kurallar onu taşır.
     public class ShadowView : MonoBehaviour
     {
-        const int StreamPoints = 16;
+        const int Segments = 24;
+        const int CapSegments = 10;
+        const float RootWidth = .3f;
+        const float HeadWidth = .5f;
+        const float Rim = .06f;
+        const float RestLength = .95f;
+        const float Spring = 90f;
+        const float Damping = 11f;
+        static readonly Color Core = new Color(.01f, .01f, .015f, .96f);
+        // Mor işaretlerden ayrılsın diye kenar da mor değil, yumuşak bir koyuluk.
+        static readonly Color Halo = new Color(0, 0, 0, .35f);
 
+        Mesh coreMesh, rimMesh;
+        Material material;
         Transform body;
-        SpriteRenderer ring;
-        SpriteRenderer silhouette;
-        SpriteRenderer[] eyes;
-        LineRenderer[] stream;
-        Material streamMaterial;
+        Transform eyes;
+        SpriteRenderer[] eyeDots;
         Transform knight;
-        Vector3 bodyScale;
+        Vector3 head;
+        Vector3 headVelocity;
         float nextBlink;
+        readonly Vector3[] spine = new Vector3[Segments + 1];
 
         public static ShadowView Create(Sprite knight, Transform parent)
         {
             var view = new GameObject("Gölge (oyuncu)").AddComponent<ShadowView>();
             view.transform.SetParent(parent, false);
-            view.Build(knight);
+            view.Build();
             return view;
         }
 
-        void Build(Sprite knightSprite)
+        void Build()
         {
-            ring = ViewUtil.NewSprite("Halka", transform, ViewUtil.Disc, ViewUtil.Violet.WithAlpha(.45f), -3);
-            ring.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            ring.transform.localPosition = Vector3.up * .02f;
-
-            body = new GameObject("Siluet").transform;
-            body.SetParent(transform, false);
-            // Yere yatık; ekranda yukarı doğru uzansın diye kameranın baktığı yöne çevrili.
-            body.localRotation = Quaternion.LookRotation(Vector3.down, Quaternion.Euler(0, ViewUtil.CameraYaw, 0) * Vector3.forward);
-            body.localPosition = Quaternion.Euler(0, ViewUtil.CameraYaw, 0) * Vector3.back * .42f + Vector3.up * .03f;
-            bodyScale = Vector3.one;
-
-            silhouette = ViewUtil.NewSprite("Çizim", body, knightSprite, new Color(.05f, .02f, .1f, .92f), -2);
-            silhouette.transform.localScale = new Vector3(.62f, .72f, 1);
-            eyes = new SpriteRenderer[2];
+            eyes = new GameObject("Gözler").transform;
+            eyes.SetParent(transform.parent, false);
+            eyeDots = new SpriteRenderer[2];
             for (int i = 0; i < 2; i++)
             {
-                eyes[i] = ViewUtil.NewSprite("Göz", body, ViewUtil.Disc, new Color(.9f, .8f, 1f), -1);
-                eyes[i].transform.localPosition = new Vector3(i == 0 ? -.042f : .034f, .855f, -.01f);
-                eyes[i].transform.localScale = new Vector3(.05f, .1f, 1);
+                eyeDots[i] = ViewUtil.NewSprite("Göz", eyes, ViewUtil.Disc, new Color(.9f, .82f, 1f), -2);
+                eyeDots[i].transform.localPosition = new Vector3(i == 0 ? -.08f : .08f, 0, 0);
+                eyeDots[i].transform.localScale = new Vector3(.065f, .12f, 1);
             }
-            BuildStream();
+
+            // Gölge sahnede ayrı durur: başı nereye giderse gitsin kökü şövalyenin ayağındadır.
+            body = new GameObject("Yerdeki gölge").transform;
+            body.SetParent(transform.parent, false);
+            // Sprite shader'ı tahtadaki öteki işaretlerle aynı sırada çizilsin diye kullanılıyor.
+            material = new Material(eyeDots[0].sharedMaterial.shader) { mainTexture = Texture2D.whiteTexture };
+            rimMesh = NewLayer("Kenar", -5);
+            coreMesh = NewLayer("Gölge", -4);
+            head = transform.position;
         }
 
-        void BuildStream()
+        Mesh NewLayer(string label, int order)
         {
-            // Sprite malzemesinin kopyası ayrı saydamlık dokusu bekler; yalnızca shader'ını alıyoruz.
-            streamMaterial = new Material(ring.sharedMaterial.shader) { mainTexture = StreamTexture() };
-            stream = new[]
-            {
-                NewStream("Gölge parıltısı", -4, 1.5f, ViewUtil.Violet.WithAlpha(.4f), ViewUtil.Violet.WithAlpha(.3f)),
-                NewStream("Akan gölge", -3, 1f, new Color(.04f, .01f, .08f, .95f), new Color(.06f, .02f, .12f, .9f))
-            };
-        }
-
-        LineRenderer NewStream(string label, int order, float width, Color start, Color end)
-        {
-            var line = new GameObject(label).AddComponent<LineRenderer>();
-            line.transform.SetParent(transform.parent, false);
-            // Şerit yatay dursun: çizgi kendi Z eksenine bakar, Z yukarı.
-            line.transform.rotation = Quaternion.Euler(90, 0, 0);
-            line.alignment = LineAlignment.TransformZ;
-            line.useWorldSpace = true;
-            line.positionCount = StreamPoints;
-            line.textureMode = LineTextureMode.Stretch;
-            line.numCapVertices = 6;
-            line.sortingOrder = order;
-            line.widthCurve = new AnimationCurve(new Keyframe(0, .8f), new Keyframe(.45f, .46f), new Keyframe(1, .7f));
-            line.widthMultiplier = width;
-            line.startColor = start;
-            line.endColor = end;
-            line.sharedMaterial = streamMaterial;
-            line.enabled = false;
-            return line;
-        }
-
-        static Texture2D StreamTexture()
-        {
-            const int w = 128, h = 32;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat };
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float v = (y + .5f) / h * 2 - 1, u = (float)x / w;
-                    float edge = Mathf.Clamp01((1 - Mathf.Abs(v)) * 3f);
-                    float vein = .78f + .22f * Mathf.Sin((u * 6 + v * .7f) * Mathf.PI * 2) * Mathf.Sin((u * 2 - v * .4f) * Mathf.PI * 2 + 1.3f);
-                    tex.SetPixel(x, y, new Color(1, 1, 1, edge * vein));
-                }
-            tex.Apply();
-            return tex;
+            var go = new GameObject(label);
+            go.transform.SetParent(body, false);
+            var mesh = new Mesh { name = label };
+            mesh.MarkDynamic();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.sortingOrder = order;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return mesh;
         }
 
         void OnDestroy()
         {
-            if (stream != null)
-                foreach (LineRenderer line in stream)
-                    if (line != null) Destroy(line.gameObject);
-            if (streamMaterial != null) Destroy(streamMaterial);
-        }
-
-        void Update()
-        {
-            float pulse = Mathf.Sin(Time.time * 3f);
-            ring.transform.localScale = Vector3.one * (.92f + pulse * .04f);
-            body.localScale = bodyScale;
-            if (Time.time > nextBlink + .12f) nextBlink = Time.time + Random.Range(1.5f, 4f);
-            bool closed = Time.time > nextBlink;
-            foreach (SpriteRenderer eye in eyes) eye.enabled = !closed && bodyScale.y > .5f;
+            if (body != null) Destroy(body.gameObject);
+            if (eyes != null) Destroy(eyes.gameObject);
+            if (material != null) Destroy(material);
+            if (coreMesh != null) Destroy(coreMesh);
+            if (rimMesh != null) Destroy(rimMesh);
         }
 
         void LateUpdate()
         {
             if (knight == null) knight = FindKnight();
-            bool show = knight != null && Vector3.ProjectOnPlane(knight.position - transform.position, Vector3.up).magnitude > .35f;
-            foreach (LineRenderer line in stream) line.enabled = show;
-            if (!show) return;
-            Vector3 a = Vector3.ProjectOnPlane(knight.position, Vector3.up) + Vector3.up * .025f;
-            Vector3 b = Vector3.ProjectOnPlane(transform.position, Vector3.up) + Vector3.up * .025f;
-            Vector3 span = b - a;
-            float length = span.magnitude;
+            bool visible = knight != null;
+            body.gameObject.SetActive(visible);
+            eyes.gameObject.SetActive(visible);
+            if (!visible) return;
 
-            Vector3 side = Vector3.Cross(Vector3.up, span / length);
-            for (int i = 0; i < StreamPoints; i++)
+            Vector3 feet = Ground(knight.position);
+            Vector3 target = Ground(transform.position);
+            // Şövalyenin karesindeyken sıradan bir gölge gibi ekranda sağ alta düşer.
+            if ((target - feet).magnitude < .35f)
+                target = feet + Quaternion.Euler(0, ViewUtil.CameraYaw, 0) * new Vector3(1f, 0, -.7f).normalized * RestLength;
+
+            // Baş hedefe yayla bağlı: hızlı gidince biraz fazla uzar, sonra geri toplanır.
+            float dt = Mathf.Min(Time.deltaTime, .05f);
+            headVelocity += ((target - head) * Spring - headVelocity * Damping) * dt;
+            head += headVelocity * dt;
+
+            Vector3 span = Ground(head) - feet;
+            float length = Mathf.Max(span.magnitude, .3f);
+            Vector3 dir = span.magnitude > .01f ? span / span.magnitude : Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            // Uzadıkça biraz incelir; hareket ederken şişer, gövde boyunca dalga gezer.
+            float thin = Mathf.Clamp(1.2f / Mathf.Sqrt(length), .85f, 1.15f) * (1f + Mathf.Clamp(headVelocity.magnitude * .015f, 0, .15f));
+            float sway = Mathf.Min(length, 3f) * .06f;
+            for (int i = 0; i <= Segments; i++)
             {
-                float t = i / (StreamPoints - 1f);
-                float wave = Mathf.Sin(t * Mathf.PI) * Mathf.Sin(t * 5f - Time.time * 2.4f) * Mathf.Min(length, 3f) * .05f;
-                foreach (LineRenderer line in stream) line.SetPosition(i, a + span * t + side * wave);
+                float t = i / (float)Segments;
+                float wave = Mathf.Sin(t * Mathf.PI) * Mathf.Sin(t * 4f - Time.time * 2.6f) * sway;
+                spine[i] = feet + dir * (length * t) + side * wave + Vector3.up * .02f;
             }
-            streamMaterial.mainTextureScale = new Vector2(Mathf.Max(1, length * .7f), 1);
-            streamMaterial.mainTextureOffset = new Vector2(-Time.time * .9f, 0);
+            Shape(coreMesh, side, thin, 0, Core);
+            Shape(rimMesh, side, thin, Rim, Halo);
+
+            // Gözler başın üstünde, kameraya dönük.
+            Vector3 eyeAt = spine[Segments] + Vector3.up * .06f;
+            eyes.SetPositionAndRotation(eyeAt, Quaternion.Euler(ViewUtil.CameraPitch, ViewUtil.CameraYaw, 0));
+            if (Time.time > nextBlink + .12f) nextBlink = Time.time + Random.Range(1.5f, 4f);
+            bool closed = Time.time > nextBlink;
+            foreach (SpriteRenderer eye in eyeDots) eye.enabled = !closed;
+
         }
+
+        // Omurga boyunca genişleyen bir şerit ve başta yarım daire. grow: kenar katmanının taşma payı.
+        void Shape(Mesh mesh, Vector3 side, float thin, float grow, Color color)
+        {
+            int count = (Segments + 1) * 2 + CapSegments + 1;
+            var verts = new Vector3[count];
+            var colors = new Color[count];
+            var tris = new int[Segments * 6 + (CapSegments + 1) * 3];
+            float half = 0;
+            for (int i = 0; i <= Segments; i++)
+            {
+                float t = i / (float)Segments;
+                // Kökte ayağın altında ince başlar, başa doğru dolgunlaşır.
+                half = Mathf.Lerp(RootWidth, HeadWidth, Mathf.SmoothStep(0, 1, Mathf.Pow(t, .7f))) * thin + grow;
+                verts[i * 2] = spine[i] - side * half;
+                verts[i * 2 + 1] = spine[i] + side * half;
+                if (i == Segments) break;
+                int k = i * 6, v = i * 2;
+                tris[k] = v; tris[k + 1] = v + 2; tris[k + 2] = v + 1;
+                tris[k + 3] = v + 1; tris[k + 4] = v + 2; tris[k + 5] = v + 3;
+            }
+            // Baş: son kesitin ortasından dönen yarım daire.
+            Vector3 end = spine[Segments], forward = Vector3.Cross(side, Vector3.up);
+            int center = (Segments + 1) * 2, left = Segments * 2;
+            verts[center] = end;
+            for (int j = 1; j <= CapSegments; j++)
+            {
+                float a = Mathf.PI * j / (CapSegments + 1);
+                verts[center + j] = end + (-side * Mathf.Cos(a) + forward * Mathf.Sin(a)) * half;
+            }
+            for (int j = 0; j <= CapSegments; j++)
+            {
+                int k = Segments * 6 + j * 3;
+                tris[k] = center;
+                tris[k + 1] = j == 0 ? left : center + j;
+                tris[k + 2] = j == CapSegments ? left + 1 : center + j + 1;
+            }
+            for (int i = 0; i < count; i++) colors[i] = color;
+            mesh.Clear();
+            mesh.vertices = verts;
+            mesh.colors = colors;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+        }
+
+        static Vector3 Ground(Vector3 p) => new Vector3(p.x, 0, p.z);
 
         Transform FindKnight()
         {
@@ -163,18 +200,11 @@ namespace Shadowbound
             yield return ViewUtil.Tween(duration, t => transform.position = Vector3.Lerp(a, b, ViewUtil.EaseOut(t)));
         }
 
-        // Tur sonunda çağrılır.
+        // Tur sonunda çağrılır: baş şövalyenin ayağına geri çekilir, gölge yay gibi toplanır.
         public IEnumerator Retract(Vector2Int knightTile, float duration = .3f)
         {
             Vector3 a = transform.position, b = ViewUtil.World(knightTile);
-            yield return ViewUtil.Tween(duration, t =>
-            {
-                float k = t * t;
-                transform.position = Vector3.Lerp(a, b, k);
-                bodyScale = new Vector3(1f + k * .25f, 1f - k * .75f, 1f);
-            });
-            yield return ViewUtil.Tween(.18f, t => bodyScale = new Vector3(1.25f - .25f * t, .25f + .75f * ViewUtil.EaseOut(t), 1f));
-            bodyScale = Vector3.one;
+            yield return ViewUtil.Tween(duration, t => transform.position = Vector3.Lerp(a, b, t * t));
         }
     }
 }

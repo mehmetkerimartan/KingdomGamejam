@@ -15,7 +15,7 @@ namespace Shadowbound
         public Vector2 fog = new Vector2(44, 70);
 
         [Header("Kadraj")]
-        public float zoom = 6.5f;
+        public float zoom = 5.3f;
         public Vector3 focus;
 
         [Header("Çıkış")]

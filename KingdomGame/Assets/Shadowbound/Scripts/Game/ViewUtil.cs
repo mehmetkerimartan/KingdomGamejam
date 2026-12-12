@@ -20,6 +20,18 @@ namespace Shadowbound
         public static Sprite Pose(UnitKind kind, string pose) =>
             Resources.Load<Sprite>($"Characters/{kind.ToString().ToLowerInvariant()}_{pose}");
 
+        // Aynı karakterin renk çeşitleri: goblin_idle, goblin_idle2, goblin_idle3...
+        public static Sprite[] Looks(UnitKind kind)
+        {
+            var looks = new System.Collections.Generic.List<Sprite>();
+            for (int i = 1; ; i++)
+            {
+                Sprite look = Pose(kind, i == 1 ? "idle" : "idle" + i);
+                if (look == null) return looks.ToArray();
+                looks.Add(look);
+            }
+        }
+
         public static Vector3 Origin { get; set; }
 
         public static Vector3 World(Vector2Int tile, float y = 0f) => Origin + new Vector3(tile.x, y, tile.y);

@@ -6,19 +6,29 @@ namespace Shadowbound
 {
     public class UnitView : MonoBehaviour
     {
-        const float Scale = 0.8f;
+        const float Scale = 1f;
         const float PipSize = 0.13f;
         const float SwordScale = 0.5f;
         // Kılıcın kabzası, gövdenin baktığı yandaki el hizasında.
         static readonly Vector3 SwordRest = new Vector3(.4f, .72f, -.02f);
         const float SwordTilt = -14f;
+        // Düşman gölgeleri oyuncununki gibi yuvarlak ve koyu, ama soluk kırmızıya çalar.
+        static readonly Color CastColor = new Color(.2f, .03f, .04f, .92f);
 
         Sprite idle, attack, hurt;
         Transform body;
         // Nefes alan ve yöne göre aynalanan katman: çizim ve kılıç bunun içinde.
         Transform pose;
         SpriteRenderer sprite;
+        // Yere düşen gölge; şövalyede yok, çünkü onun gölgesi oyuncunun kendisi.
+        SpriteRenderer cast;
         Transform sword;
+        Transform rock;
+        Vector3 rockRest;
+        static Material outline;
+        // Varsayılan sprite materyali saydamlığı ayrı bir dokudan okuyor; yer lekeleri bununla çizilir.
+        static Material flat;
+        bool dying;
         float facing = 1f;
         float swing;
         float breathPhase;
@@ -46,15 +56,16 @@ namespace Shadowbound
         void Build(Unit unit, Font font)
         {
             Unit = unit;
-            idle = ViewUtil.Pose(unit.Kind, "idle");
+            Sprite[] looks = ViewUtil.Looks(unit.Kind);
+            idle = looks.Length > 0 ? looks[Random.Range(0, looks.Length)] : null;
             attack = ViewUtil.Pose(unit.Kind, "attack");
             hurt = ViewUtil.Pose(unit.Kind, "hurt");
             maxHp = unit.MaxHp;
 
-            SpriteRenderer contact = ViewUtil.NewSprite("Zemin", transform, ViewUtil.Disc, new Color(0, 0, 0, .35f), -4);
+            SpriteRenderer contact = ViewUtil.NewSprite("Zemin", transform, ViewUtil.Disc, new Color(0, 0, 0, .6f), -4);
             contact.transform.localRotation = Quaternion.Euler(90, 0, 0);
             contact.transform.localPosition = Vector3.up * .012f;
-            contact.transform.localScale = Vector3.one * .7f;
+            contact.transform.localScale = new Vector3(.62f, .5f, 1);
 
             body = new GameObject("Gövde").transform;
             body.SetParent(transform, false);
@@ -65,8 +76,17 @@ namespace Shadowbound
 
             // Dikey düzlem eğik kamerada kısalır; boyu geri kazandırıyoruz.
             float stretch = 1f / Mathf.Cos(ViewUtil.CameraPitch * Mathf.Deg2Rad);
+            if (outline == null) outline = Resources.Load<Material>("Materials/CharacterOutline");
             sprite = ViewUtil.NewSprite("Çizim", pose, idle, Color.white, 0);
             sprite.spriteSortPoint = SpriteSortPoint.Pivot;
+            if (outline != null) sprite.sharedMaterial = outline;
+            if (flat == null) flat = new Material(contact.sharedMaterial.shader);
+            contact.sharedMaterial = flat;
+            if (unit.Kind != UnitKind.Knight)
+            {
+                cast = ViewUtil.NewSprite("Gölgesi", transform, ViewUtil.Disc, CastColor, -4);
+                cast.sharedMaterial = flat;
+            }
             sprite.transform.localScale = new Vector3(Scale, Scale * stretch, Scale);
             facing = unit.Kind == UnitKind.Knight ? -1f : 1f;
 
@@ -75,8 +95,21 @@ namespace Shadowbound
             {
                 SpriteRenderer s = ViewUtil.NewSprite("Kılıç", pose, blade, Color.white, 1);
                 s.spriteSortPoint = SpriteSortPoint.Pivot;
+                if (outline != null) s.sharedMaterial = outline;
                 sword = s.transform;
                 sword.localScale = new Vector3(SwordScale, SwordScale * stretch, SwordScale);
+            }
+            Sprite stone = ViewUtil.Pose(unit.Kind, "rock");
+            if (stone != null)
+            {
+                SpriteRenderer s = ViewUtil.NewSprite("Taş", pose, stone, Color.white, 1);
+                s.spriteSortPoint = SpriteSortPoint.Pivot;
+                if (outline != null) s.sharedMaterial = outline;
+                rock = s.transform;
+                rock.localScale = sprite.transform.localScale;
+                // Taş çizimde kalkık yumruğun üstünde: (363, 342) pikseli, çizimin pivotu (512, 896).
+                rockRest = new Vector3((363 - 512) / 512f * Scale, (896 - 342.5f) / 512f * Scale * stretch, -.01f);
+                rock.localPosition = rockRest;
             }
             Update();
 
@@ -191,7 +224,8 @@ namespace Shadowbound
             Vector3 dir = (target - a).normalized * .4f;
             FaceTowards(dir);
             if (attack != null) sprite.sprite = attack;
-            if (sword != null)
+            if (rock != null) yield return Throw(target + Vector3.up * .55f);
+            else if (sword != null)
             {
                 yield return ViewUtil.Tween(.09f, t => swing = ViewUtil.EaseOut(t));
                 yield return ViewUtil.Tween(.2f, t =>
@@ -204,6 +238,49 @@ namespace Shadowbound
             else yield return ViewUtil.Tween(.2f, t => transform.position = a + dir * Mathf.Sin(t * Mathf.PI));
             swing = 0;
             sprite.sprite = idle;
+        }
+
+        // Taşı yay çizerek hedefe atar; taş kısa süre sonra yumrukta yeniden belirir.
+        IEnumerator Throw(Vector3 target)
+        {
+            Vector3 back = Vector3.left * .06f;
+            yield return ViewUtil.Tween(.12f, t => rock.localPosition = rockRest + back * t * 3f + Vector3.up * .08f * t);
+            Vector3 from = rock.position;
+            float spin = facing * -720f;
+            yield return ViewUtil.Tween(.26f, t =>
+            {
+                rock.position = Vector3.Lerp(from, target, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .7f);
+                rock.localRotation = Quaternion.Euler(0, 0, spin * t);
+            });
+            rock.gameObject.SetActive(false);
+            StartCoroutine(Regrab());
+        }
+
+        IEnumerator Regrab()
+        {
+            yield return new WaitForSeconds(.35f);
+            if (dying) yield break;
+            rock.localPosition = rockRest;
+            rock.localRotation = Quaternion.identity;
+            rock.gameObject.SetActive(true);
+            Vector3 size = sprite.transform.localScale;
+            yield return ViewUtil.Tween(.15f, t => rock.localScale = size * ViewUtil.EaseOut(t));
+        }
+
+        void LateUpdate()
+        {
+            if (cast == null) return;
+            // Ayaktan ışığın tersine, şövalyenin gölgesiyle aynı yöne uzanan yuvarlak bir leke.
+            Vector3 dir = Quaternion.Euler(0, ViewUtil.CameraYaw, 0) * new Vector3(1f, 0, -.7f).normalized;
+            Vector3 feet = transform.position;
+            // Zıplarken küçülür; doğarken ve erirken çizimle birlikte büyüyüp söner.
+            float lift = Mathf.Clamp01(1f - feet.y * 2.5f);
+            float grow = Mathf.Clamp01(body.localScale.y) * Mathf.Clamp01(sprite.transform.localScale.y / (Scale / Mathf.Cos(ViewUtil.CameraPitch * Mathf.Deg2Rad)));
+            float length = .95f * grow * lift;
+            Vector3 ground = new Vector3(feet.x, .03f, feet.z);
+            cast.transform.SetPositionAndRotation(ground + dir * (length * .4f), Quaternion.LookRotation(Vector3.down, dir));
+            cast.transform.localScale = new Vector3(.55f * lift, Mathf.Max(length, .01f), 1);
+            cast.color = CastColor.WithAlpha(CastColor.a * Mathf.Min(1f, sprite.color.a));
         }
 
         void Update()
@@ -231,10 +308,12 @@ namespace Shadowbound
 
         public IEnumerator Melt()
         {
+            dying = true;
             intentText.text = "";
             foreach (Transform child in body)
                 if (child != pose) child.gameObject.SetActive(false);
             if (sword != null) sword.gameObject.SetActive(false);
+            if (rock != null) rock.gameObject.SetActive(false);
             Vector3 size = sprite.transform.localScale;
             yield return ViewUtil.Tween(.35f, t =>
             {
