@@ -29,16 +29,25 @@ Dosyalar: `Scripts/Core/`, `Tests/`, `Config/GameConfig.asset`, `GameDirector.cs
 7. Denge botunu yeni kurala uydur, zorluğu yeniden ayarla, testleri güncelle.
 8. README'ye ses ve müziklerin kaynağını, yapay zekâ tablosuna efektleri yaz.
 
+**Duygu'dan not:**
+- `SetAbilities` ve `AbilityClicked` `HudView.cs`'te hazır (içi şimdilik boş), `GameDirector`'dan bağlayabilirsin. Seçili seçenek yoksa `selected = -1`.
+- Jüri repoyu inceleyecek: kendi dosyalarındaki gereksiz `///` açıklamaları ve `// ----------` bölüm çizgilerini silebilir misin? Kodun neden öyle yazıldığını anlatan kısa notlar kalabilir. Ben kendi dosyalarımda yaptım.
+
 ## Duygu: arayüz
 
 Dosyalar: `HudView.cs`, `HudMenus.cs`, `GameSettings.cs`, `Prefabs/Hud.prefab`, `Art/UI/`
 
 1. **Sol panel.** Üç seçenek alt alta: ikon, ad, mana bedeli, tuşu. Seçili olan belli olsun, manası yetmeyen sönük dursun. Üzerine gelince kısa açıklama çıksın.
 2. **Mana göstergesi** panelin üstünde.
-3. Berke'nin çağıracağı metot ve olay, önce boş haliyle pushla: `SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana)` ve `AbilityClicked(int index)`.
+3. ~~Berke'nin çağıracağı metot ve olay, önce boş haliyle pushla: `SetAbilities(string[] titles, string[] descriptions, int[] costs, bool[] usable, int selected, int mana, int maxMana)` ve `AbilityClicked(int index)`.~~ **Yapıldı.**
 4. **Arayüzün görünüşü.** Düz renk kutular gidecek: hazır bir fantastik arayüz paketi ve Türkçe harfleri tam bir font. Menü, duraklatma, ayarlar, nasıl oynanır, kart seçimi ve bitiş ekranlarının hepsi aynı stilde olsun.
 5. Düğmeye basınca açılan sayfalar birden belirmesin, kısa bir geçişle gelsin.
 6. Nasıl oynanır sayfasını ve ilk odadaki ipuçlarını yeni kurala göre yaz.
+
+**Duygu'nun yaptıkları:**
+- Ana menü, duraklatma (Esc), ayarlar, nasıl oynanır ve onay pencereleri main'de.
+- Boş `SetAbilities` ve `AbilityClicked` main'de (3. madde).
+- Kendi dosyalarımdaki gereksiz yorumları sildim.
 
 ## Mehmet: odalar, karakterler, teslim
 
@@ -51,6 +60,8 @@ Dosyalar: `BoardView.cs`, `RoomView.cs`, `UnitView.cs`, `ShadowView.cs`, `ViewUt
 5. **Gölgenin görünüşü.** Şövalyenin ayağından uzayan, yerde akan bir gölge. Tur bitince geri çekilsin.
 6. Karakterlerde hafif nefes alma hareketi.
 7. Pazar 15:00'ten sonra build, itch.io sayfası, form ve jüriye repo erişimi.
+
+**Duygu'dan not:** Jüri repoyu inceleyecek: kendi dosyalarındaki gereksiz `///` açıklamaları ve `// ----------` bölüm çizgilerini silebilir misin? Kodun neden öyle yazıldığını anlatan kısa notlar kalabilir. Ben kendi dosyalarımda yaptım. `HudView.cs`'teki düğme boyama notunu senin yazdığın için bıraktım, gerekmiyorsa silebilirsin.
 
 ## Karakter çizimleri
 
