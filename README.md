@@ -50,7 +50,8 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
 | Menüler ve ayarlar | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; Duygu'nun isteği ve yönlendirmesiyle |
-| Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi |
+| Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini de aynı paketlerin parçalarıyla kuruldu |
+| Kare işaretleri ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri ve gölge şeridinin dokusu kodla çizilen basit şekiller. Şövalye ve kılıç takımın çizimi; kılıcın salınımı, vuruşu ve karakterlerin nefes alması kodla yapıldı |
 | Geçici görsel ve ses | Claude Code | Prototipteki karakterler ve ses efektleri kodla üretildi; takımın çizimleri ve hazır seslerle değiştiriliyor |
 
 ## Harici kaynaklar
