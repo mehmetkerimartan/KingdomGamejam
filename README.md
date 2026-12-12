@@ -20,8 +20,8 @@ Unity 6000.3.10f1 ile `KingdomGame` klasörünü aç, `Assets/Shadowbound/Scenes
 
 - **Denge, odalar, kartlar:** `Assets/Shadowbound/Config/GameConfig.asset`
 - **Karakter çizimi:** `Assets/Shadowbound/Resources/Characters/goblin_idle.png` gibi adlandır. Saldırı ve hasar pozları `goblin_attack.png`, `goblin_hurt.png`. 1024x1024, saydam, ayaklar alttan 128 px yukarıda.
-- **Ses:** `Resources/Sounds/cut` gibi her sesin kendi klasörü var; klasördeki kayıtlardan rastgele biri çalar. Hepsi `KingdomGame/Tools/Audio/synth.py` ile üretilir (`python Tools/Audio/synth.py`, numpy ve ffmpeg gerekir); bir klasöre başka kayıt koymak da yeter.
-- **Müzik:** `Resources/Music` içinde `menu`, `dungeon`, `gothic`, `boss`; aynı betikle üretilir, döngüleri dikişsizdir.
+- **Ses:** `Resources/Sounds/cut` gibi her sesin kendi klasörü var; klasördeki kayıtlardan rastgele biri çalar. Kayıtlar Kenney'nin CC0 paketlerinden; kaynakları aşağıda. Bir klasöre başka kayıt koymak yeter.
+- **Müzik:** `Resources/Music` içinde `menu`, `dungeon`, `gothic`, `boss`; OpenGameArt'tan CC0 parçalar, döngüde çalar.
 - **Seçenekler ve mana:** `GameConfig.asset` içinde `manaPerTurn` ve `abilities` (ad, açıklama, mana, erişim).
 - **Kural testleri:** Window > General > Test Runner
 - **Arayüz:** Tamamı kodla kurulur. Savaş ekranı `Scripts/Game/HudView.cs`; ana menü, duraklatma, ayarlar, nasıl oynanır ve onay pencereleri `Scripts/Game/HudMenus.cs`.
@@ -64,7 +64,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Kare işaretleri ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri ve gölge şeridinin dokusu kodla çizilen basit şekiller. Şövalye ve kılıç takımın çizimi; kılıcın salınımı, vuruşu ve karakterlerin nefes alması kodla yapıldı |
 | Geçici görsel | Claude Code | Prototipteki karakterler kodla üretildi; takımın çizimleriyle değiştiriliyor |
 | Efektler | Claude Code | Kesik, hasar, ölüm, ruh, büyü topu ve bağ efektleri; parçacıklar, ışık parlamaları ve sayılar kodla çizilen basit şekillerden. Renkler ve tarz Berke'nin yönlendirmesiyle |
-| Ses efektleri ve müzik | Claude Code | Bütün sesler ve dört müzik parçası `Tools/Audio/synth.py` ile sentezlendi: osilatör, gürültü, süzgeç ve yankı. Hiçbir kayıt ya da hazır örnek kullanılmadı. Ses tarifi ve müziklerin tonu, akorları, ritmi Berke'nin isteğiyle |
+| Ses seçimi | Claude Code | Sesler ve müzikler insan yapımı CC0 kayıtlar (kaynaklar aşağıda); yapay zekâyla ses üretilmedi. Hangi kaydın nerede çalacağı seçildi, sessiz başlangıçlar kesildi ve ses seviyeleri eşitlendi; Berke'nin isteğiyle |
 | Denge botu | Claude Code | Odaları bütün kurallarıyla oynayan bot ve kazanma oranı raporları; düşman değerleri bu raporlara göre ayarlandı |
 
 ## Harici kaynaklar
@@ -83,7 +83,13 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 ### Ses ve müzik
 
-Harici ses ya da müzik kaynağı yok. Bütün efektler ve müzikler `KingdomGame/Tools/Audio/synth.py` ile sıfırdan sentezlendi.
-
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
+| RPG Audio (gölge hareketi, kesik, kart) | Kenney, https://kenney.nl/assets/rpg-audio | CC0 |
+| Impact Sounds (vuruş, şövalyenin hasarı, ölüm, adım) | Kenney, https://kenney.nl/assets/impact-sounds | CC0 |
+| Interface Sounds (tıklama, ruh, büyü) | Kenney, https://kenney.nl/assets/interface-sounds | CC0 |
+| Music Jingles (kazanma, kaybetme) | Kenney, https://kenney.nl/assets/music-jingles | CC0 |
+| Dungeon Ambience (zindan odaları, `dungeon`) | yd, https://opengameart.org/content/dungeon-ambience | CC0 |
+| Dark Forest Theme (gotik odalar, `gothic`) | cynicmusic, https://opengameart.org/content/dark-forest-theme | CC0 |
+| The Final Battle (son oda, `boss`) | skrjablin, https://opengameart.org/content/the-final-battle | CC0 |
+| Dark Theme (menü, `menu`) | JaggedStone, https://opengameart.org/content/dark-theme | CC0 |
