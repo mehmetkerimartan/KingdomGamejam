@@ -43,6 +43,7 @@ Dosyalar: `HudView.cs`, `HudMenus.cs`, `GameSettings.cs`, `Prefabs/Hud.prefab`, 
 4. **Arayüzün görünüşü.** Düz renk kutular gidecek: hazır bir fantastik arayüz paketi ve Türkçe harfleri tam bir font. Menü, duraklatma, ayarlar, nasıl oynanır, kart seçimi ve bitiş ekranlarının hepsi aynı stilde olsun.
 5. Düğmeye basınca açılan sayfalar birden belirmesin, kısa bir geçişle gelsin.
 6. Nasıl oynanır sayfasını ve ilk odadaki ipuçlarını yeni kurala göre yaz.
+7. **Mehmet'ten: arayüzün hepsini temaya uydur.** Oyun karanlık bir zindan ve gotik katedralde geçiyor; oyuncu şövalyenin siyah gölgesi, düşmanlar soluk kırmızı gölgeli. Arayüz de bu havada olsun: koyu taş ya da eski metal çerçeveler, mor gölge vurguları, okunaklı fantastik bir başlık fontu. Üst bilgi kutuları (can, XP, oda adı), Menü ve Turu geç düğmeleri, ipucu yazısı, düşman bilgi kutusu, kart seçimi ve bütün menüler aynı stilde olsun. Ekranın ortasını, yani tahtayı kapatmasın. Kamera artık daha yakın; ekran görüntüsü almak için oyunu açman yeterli.
 
 **Duygu'nun yaptıkları:**
 - Ana menü, duraklatma (Esc), ayarlar, nasıl oynanır ve onay pencereleri main'de.
