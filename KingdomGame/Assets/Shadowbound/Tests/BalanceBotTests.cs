@@ -11,7 +11,7 @@ namespace Shadowbound.Tests
         GameConfig config;
 
         [SetUp]
-        public void SetUp() => config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Shadowbound/Config/GameConfig.asset");
+        public void SetUp() => config = TestConfig.Load();
 
         static Vector2Int T(int x, int y) => new Vector2Int(x, y);
 
@@ -19,15 +19,16 @@ namespace Shadowbound.Tests
         public void CloneDoesNotTouchOriginal()
         {
             var run = new RunState(config);
-            var battle = new Battle(config, run, RoomMap.Open(8), T(1, 1), T(4, 2),
+            var battle = new Battle(config, run, RoomMap.Open(8), T(1, 1), T(1, 1),
                 new[] { (UnitKind.Skeleton, T(2, 1)), (UnitKind.Ogre, T(6, 6)) }, new Random(1));
             RunState runCopy = run.Clone();
             Battle copy = battle.Clone(runCopy, new Random(1));
 
-            copy.MoveShadow(T(4, 1));
+            copy.Use(2, T(4, 1));
             copy.ResolveWorld();
 
-            Assert.AreEqual(T(4, 2), battle.Shadow);
+            Assert.AreEqual(T(1, 1), battle.Shadow);
+            Assert.AreEqual(battle.MaxMana, battle.Mana);
             Assert.AreEqual(2, battle.Enemies.Count);
             Assert.AreEqual(2, battle.Enemies[0].Hp);
             Assert.AreEqual(T(1, 1), battle.Knight.Pos);
@@ -40,10 +41,11 @@ namespace Shadowbound.Tests
         public void ExpertTakesTheObviousKill()
         {
             var run = new RunState(config);
-            var battle = new Battle(config, run, RoomMap.Open(8), T(1, 1), T(4, 2),
+            var battle = new Battle(config, run, RoomMap.Open(8), T(1, 1), T(1, 1),
                 new[] { (UnitKind.Skeleton, T(2, 1)), (UnitKind.Skeleton, T(1, 2)), (UnitKind.Ogre, T(7, 7)) }, new Random(1));
-            new BalanceBot(BotSkill.Expert, new Random(1)).PlayMove(battle);
-            Assert.AreEqual(1, battle.Enemies.Count(e => e.Kind == UnitKind.Skeleton), "bitişikteki iskeletlerden biri kesilmeli");
+            var bot = new BalanceBot(BotSkill.Expert, new Random(1));
+            while (!battle.TurnSpent && !battle.Cleared) bot.PlayMove(battle);
+            Assert.LessOrEqual(battle.Enemies.Count(e => e.Kind == UnitKind.Skeleton), 1, "bitişikteki iskeletlerden en az biri kesilmeli");
         }
 
         [Test]

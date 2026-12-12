@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Shadowbound
 {
-    /// <summary>Odaya göre Resources/Music içinden dungeon, gothic veya boss parçasını döngüde çalar.</summary>
+    /// <summary>Resources/Music içinden menüde menu, odada dungeon, gothic veya boss parçasını döngüde çalar.</summary>
     [RequireComponent(typeof(AudioSource))]
     public class Music : MonoBehaviour
     {
@@ -27,6 +27,8 @@ namespace Shadowbound
             bool boss = room.enemies.Contains(UnitKind.Centaur) || room.enemies.Contains(UnitKind.Vizier);
             SwitchTo(Resources.Load<AudioClip>("Music/" + (boss ? "boss" : room.zone.ToString().ToLowerInvariant())));
         }
+
+        public void PlayMenu() => SwitchTo(Resources.Load<AudioClip>("Music/menu"));
 
         public void Stop() => SwitchTo(null);
 

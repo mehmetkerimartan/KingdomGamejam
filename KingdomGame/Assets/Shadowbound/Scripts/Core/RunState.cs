@@ -33,8 +33,10 @@ namespace Shadowbound
         public bool CardReady => Xp >= XpNeeded && AvailableCards().Count > 0;
 
         public int CutDamage => config.cutDamage + Stacks(CardId.SharpBond);
-        public int MoveRange => config.shadowMoveRange + Stacks(CardId.LongBond);
+        /// <summary>Uzatma seçeneğinde gölgenin gidebileceği en uzak kare; Uzun Bağ her seçeneği uzatır.</summary>
+        public int Reach(AbilityDef ability) => ability.reach + Stacks(CardId.LongBond);
         public int BondLength => config.bondLength + Stacks(CardId.LongBond);
+        public int MaxMana => config.manaPerTurn + Stacks(CardId.DeepWell);
 
         public int Stacks(CardId id) => stacks.TryGetValue(id, out int n) ? n : 0;
         public bool Has(CardId id) => Stacks(id) > 0;

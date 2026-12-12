@@ -35,10 +35,13 @@ namespace Shadowbound
         public Vector2Int Shadow { get; private set; }
         public List<Unit> Enemies { get; } = new List<Unit>();
         public Dictionary<Vector2Int, int> Souls { get; } = new Dictionary<Vector2Int, int>();
-        public int RecallCooldown { get; private set; }
+        /// <summary>Bu tur kalan mana; seçenekler bundan düşer, tur sonunda dolar.</summary>
+        public int Mana { get; private set; }
+        public int MaxMana => Run.MaxMana;
+        public IReadOnlyList<AbilityDef> Abilities => config.abilities;
         public bool Cleared { get; private set; }
         public bool Lost => Knight.Hp <= 0;
-        /// <summary>Gölge hamlesini yaptı mı; true ise sıra şövalye ve düşmanlarda.</summary>
+        /// <summary>Oyuncu turunu bitirdi mi; true ise sıra şövalye ve düşmanlarda.</summary>
         public bool TurnSpent { get; private set; }
 
         public Battle(GameConfig config, RunState run, RoomDef room, Random rng)
@@ -69,7 +72,9 @@ namespace Shadowbound
             Knight = Create(UnitKind.Knight, map.Knight);
             Knight.Hp = run.Hp;
             Knight.MaxHp = run.MaxHp;
-            Shadow = map.Shadow;
+            // Gölge şövalyenin kendi gölgesidir: her tur onun ayağından başlar.
+            Shadow = Knight.Pos;
+            Mana = run.MaxMana;
         }
 
         /// <summary>
@@ -91,7 +96,7 @@ namespace Shadowbound
             foreach (KeyValuePair<Unit, Unit> pair in map) pair.Value.Intent = CopyIntent(pair.Key.Intent, map);
             Shadow = source.Shadow;
             foreach (KeyValuePair<Vector2Int, int> soul in source.Souls) Souls[soul.Key] = soul.Value;
-            RecallCooldown = source.RecallCooldown;
+            Mana = source.Mana;
             Cleared = source.Cleared;
             TurnSpent = source.TurnSpent;
         }
@@ -118,11 +123,45 @@ namespace Shadowbound
 
         // ---------- Oyuncu hamleleri ----------
 
-        public List<Vector2Int> LegalShadowMoves()
+        /// <summary>Seçenek şu an kullanılabilir mi: manası yetiyor ve tıklanacak bir kare var.</summary>
+        public bool CanUse(int ability) =>
+            !TurnSpent && !Cleared && ability >= 0 && ability < config.abilities.Count &&
+            Mana >= config.abilities[ability].cost && Targets(ability).Count > 0;
+
+        public bool AnyUsable => Enumerable.Range(0, config.abilities.Count).Any(CanUse);
+
+        /// <summary>Seçenekle tıklanabilecek kareler: uzatmada gölgenin gideceği, çekmede şövalyenin varacağı kare.</summary>
+        public List<Vector2Int> Targets(int ability)
+        {
+            AbilityDef def = config.abilities[ability];
+            if (def.kind == AbilityKind.Pull)
+                return PullLanding(def.reach) != null ? new List<Vector2Int> { Shadow } : new List<Vector2Int>();
+            return ShadowMoves(Run.Reach(def));
+        }
+
+        /// <summary>Seçenek bu kareyle kullanılırsa kimler kesilir.</summary>
+        public List<Unit> PreviewUse(int ability, Vector2Int tile) =>
+            PreviewCut(config.abilities[ability].kind == AbilityKind.Pull ? Shadow : tile);
+
+        /// <summary>Seçeneği kullanır ve manasını düşer. Yapılacak bir şey kalmayınca tur kendiliğinden biter.</summary>
+        public List<GameEvent> Use(int ability, Vector2Int tile)
+        {
+            if (!CanUse(ability) || !Targets(ability).Contains(tile))
+                throw new InvalidOperationException($"Geçersiz seçenek: {ability} → {tile}");
+            AbilityDef def = config.abilities[ability];
+            Mana -= def.cost;
+            List<GameEvent> events = def.kind == AbilityKind.Pull ? Pull(def.reach) : MoveShadow(tile);
+            if (!Cleared && !AnyUsable) TurnSpent = true;
+            return events;
+        }
+
+        public void Pass() => TurnSpent = true;
+
+        List<Vector2Int> ShadowMoves(int reach)
         {
             var moves = new List<Vector2Int>();
             foreach (Vector2Int dir in AllDirs)
-                for (int i = 1; i <= Run.MoveRange; i++)
+                for (int i = 1; i <= reach; i++)
                     TryAddMove(moves, Shadow + dir * i);
             if (Run.Has(CardId.KnightLeap))
                 foreach (Vector2Int leap in Leaps)
@@ -146,9 +185,8 @@ namespace Shadowbound
         public bool IsAligned(Vector2Int shadowTile) =>
             TryGetLine(Knight.Pos, shadowTile, out _, out _) && !Blocked(Knight.Pos, shadowTile);
 
-        public List<GameEvent> MoveShadow(Vector2Int to)
+        List<GameEvent> MoveShadow(Vector2Int to)
         {
-            if (TurnSpent || !LegalShadowMoves().Contains(to)) throw new InvalidOperationException($"Geçersiz gölge hamlesi: {to}");
             var events = new List<GameEvent>();
             Vector2Int from = Shadow;
             var path = new List<Vector2Int> { to };
@@ -160,39 +198,48 @@ namespace Shadowbound
             Shadow = to;
             events.Add(new GameEvent { Type = GameEventType.ShadowMoved, From = from, To = to, Tiles = path });
             foreach (Vector2Int tile in path) AbsorbSoul(tile, events);
-
-            int kills = Cut(to, events);
-            bool extraMove = Run.Has(CardId.Chain) && kills >= 2 && Enemies.Count > 0;
-            if (extraMove) events.Add(new GameEvent { Type = GameEventType.ExtraMove });
-            else TurnSpent = true;
+            CutAndChain(to, events);
             CheckCleared(events);
             return events;
         }
 
-        public void Pass() => TurnSpent = true;
-
-        public bool CanRecall =>
-            Run.Has(CardId.Recall) && RecallCooldown == 0 && !TurnSpent &&
-            Distance(Knight.Pos, Shadow) >= 2 && IsAligned(Shadow);
-
-        /// <summary>Şövalyeyi bağ boyunca gölgenin yanına çeker, yoldakileri keser. Turu bitirmez.</summary>
-        public List<GameEvent> Recall()
+        /// <summary>
+        /// Şövalye gölgeden ayrı ve onunla hizadaysa çekilebilir. Gölgeye doğru en fazla reach kare
+        /// (0: gölgeye kadar) gider ve bu yoldaki en uzak boş kareye varır; boş kare yoksa çekilemez.
+        /// </summary>
+        public Vector2Int? PullLanding(int reach)
         {
-            if (!CanRecall) throw new InvalidOperationException("Geri Çağır şu an kullanılamaz.");
+            if (Shadow == Knight.Pos || !IsAligned(Shadow)) return null;
+            TryGetLine(Knight.Pos, Shadow, out Vector2Int dir, out int length);
+            int steps = reach > 0 ? Math.Min(reach, length) : length;
+            for (int k = steps; k >= 1; k--)
+                if (Free(Knight.Pos + dir * k)) return Knight.Pos + dir * k;
+            return null;
+        }
+
+        /// <summary>Bağ boyunca keser, sonra şövalyeyi gölgeye doğru çeker.</summary>
+        List<GameEvent> Pull(int reach)
+        {
             var events = new List<GameEvent>();
-            RecallCooldown = config.recallCooldown;
-            List<Vector2Int> line = Between(Knight.Pos, Shadow);
-            Cut(Shadow, events);
-            Vector2Int from = Knight.Pos;
-            for (int i = line.Count - 1; i >= 0; i--)
+            CutAndChain(Shadow, events);
+            Vector2Int? landing = PullLanding(reach);
+            if (landing != null)
             {
-                if (!Free(line[i])) continue;
-                Knight.Pos = line[i];
-                break;
+                Vector2Int from = Knight.Pos;
+                Knight.Pos = landing.Value;
+                events.Add(new GameEvent { Type = GameEventType.KnightRecalled, Unit = Knight, From = from, To = Knight.Pos });
             }
-            events.Add(new GameEvent { Type = GameEventType.KnightRecalled, Unit = Knight, From = from, To = Knight.Pos });
             CheckCleared(events);
             return events;
+        }
+
+        /// <summary>Kesik atar; Zincirleme kartıyla tek kesikte iki ölüm bir mana geri verir.</summary>
+        void CutAndChain(Vector2Int shadowTile, List<GameEvent> events)
+        {
+            int kills = Cut(shadowTile, events);
+            if (!Run.Has(CardId.Chain) || kills < 2 || Enemies.Count == 0) return;
+            Mana++;
+            events.Add(new GameEvent { Type = GameEventType.ExtraMove, Amount = 1 });
         }
 
         // ---------- Şövalye ve düşman turu ----------
@@ -226,7 +273,8 @@ namespace Shadowbound
                     return events;
                 }
             }
-            if (RecallCooldown > 0) RecallCooldown--;
+            ReturnShadow(events);
+            Mana = MaxMana;
             PlanIntents();
             events.Add(new GameEvent { Type = GameEventType.IntentsPlanned });
             TurnSpent = false;
@@ -248,6 +296,18 @@ namespace Shadowbound
                 events.Add(new GameEvent { Type = GameEventType.KnightMoved, Unit = Knight, From = from, To = plan.StepTo });
                 DragShadow(events);
             }
+        }
+
+        /// <summary>Tur sonu: gölge şövalyenin ayağına geri çekilir, yolundaki ruhları da toplar.</summary>
+        void ReturnShadow(List<GameEvent> events)
+        {
+            Vector2Int from = Shadow;
+            if (from == Knight.Pos) return;
+            List<Vector2Int> path = Between(Knight.Pos, from);
+            path.Add(Knight.Pos);
+            Shadow = Knight.Pos;
+            events.Add(new GameEvent { Type = GameEventType.ShadowReturned, From = from, To = Shadow, Tiles = path });
+            foreach (Vector2Int tile in path) AbsorbSoul(tile, events);
         }
 
         void DragShadow(List<GameEvent> events)

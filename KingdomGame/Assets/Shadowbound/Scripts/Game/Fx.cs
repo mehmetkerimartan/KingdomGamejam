@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Shadowbound
@@ -21,6 +22,9 @@ namespace Shadowbound
 
         static readonly Color Violet = ViewUtil.Violet;
         static readonly Color SoulCore = new Color(.93f, .82f, 1f);
+        /// <summary>Gölge saldırılarının koyu çekirdeği; mor parıltının önünde düz renk çizilir.</summary>
+        static readonly Color Ink = new Color(.07f, .02f, .12f);
+        static readonly Color ShadowNumber = new Color(.82f, .64f, 1f);
         static readonly Color Smoke = new Color(.17f, .09f, .25f);
         static readonly Color Scorch = new Color(.05f, .02f, .08f, .75f);
         static readonly Color DustColor = new Color(.64f, .56f, .47f);
@@ -82,7 +86,7 @@ namespace Shadowbound
 
         Camera view;
         Font font;
-        Material additive, solid, beamMaterial;
+        Material additive, solid, beamMaterial, inkBeamMaterial;
         SpriteRenderer screenEdge;
         Color screenEdgeColor;
         float screenEdgeAlpha;
@@ -110,6 +114,7 @@ namespace Shadowbound
             solid = probe.sharedMaterial;
             Destroy(probe.gameObject);
             beamMaterial = new Material(additive) { mainTexture = BeamTexture() };
+            inkBeamMaterial = new Material(solid) { mainTexture = BeamTexture() };
 
             sprites[Shape.Dot] = MakeSprite(64, (x, y, r) => 1f - r);
             sprites[Shape.Glow] = MakeSoftSprite(64, r => Mathf.Pow(Mathf.Clamp01(1f - r), 2f));
@@ -134,17 +139,18 @@ namespace Shadowbound
         /// <summary>Kıvılcım ve darbe ışıklarının vurgu rengi: zindanda sıcak altın, gotikte camgöbeği.</summary>
         public void SetZone(Zone zone) => accent = zone == Zone.Gothic ? GothicAccent : DungeonAccent;
 
-        /// <summary>Bağ kesiği: şövalyeden gölgeye mor kenarlı beyaz bir ışın, kıvılcımlar ve mor ışık.</summary>
+        /// <summary>Bağ kesiği: şövalyeden gölgeye mor parıltılı, koyu gölge çekirdekli bir ışın; mor ve kara kıvılcımlar.</summary>
         public void Slash(Vector3 from, Vector3 to)
         {
             lastSlashTime = Time.unscaledTime;
             slashDir = to - from;
-            AddBeam(from, to, Violet, .7f, .24f);
-            AddBeam(from, to, Color.white, .12f, .14f);
+            AddBeam(from, to, Violet, .75f, .24f);
+            AddBeam(from, to, Ink, .22f, .18f, ink: true);
             for (int i = 0; i < 18; i++)
             {
-                Color c = i % 4 == 0 ? Color.white : i % 4 == 3 ? accent : Violet;
-                Particle p = Spawn(Shape.Shard, true, Vector3.Lerp(from, to, Random.value), c,
+                bool ink = i % 3 == 0;
+                Color c = ink ? Ink : i % 6 == 1 ? SoulCore : Violet;
+                Particle p = Spawn(Shape.Shard, !ink, Vector3.Lerp(from, to, Random.value), c,
                     Random.Range(.1f, .16f), Random.Range(.22f, .38f));
                 p.Velocity = Random.insideUnitSphere * 5f + Vector3.up * 1.5f;
                 p.Gravity = 9f;
@@ -155,17 +161,20 @@ namespace Shadowbound
         }
 
         /// <summary>
-        /// Hasar: yıldız parlaması, kıvılcım, kısa ışık ve gölgeli sayı. Kesikten geliyorsa düşmanın
-        /// üstünde bir hilal izi de kalır; şövalye vurulursa ekran kenarları kızarır.
+        /// Hasar: yıldız parlaması, kıvılcım, kısa ışık ve gölgeli sayı. Düşmana vuran her şey gölge
+        /// saldırısıdır: mor parıltı içinde kara bir çekirdek; kesikten geliyorsa üstünde hilal izi kalır.
+        /// Şövalye vurulursa kırmızı parlar ve ekran kenarları kızarır.
         /// </summary>
         public void Damage(Vector3 chest, int amount, bool knight)
         {
-            Color main = knight ? ViewUtil.Danger : accent;
-            StarFlash(chest, knight ? new Color(1f, .75f, .7f) : Color.white, main, .9f + .2f * amount);
+            Color main = knight ? ViewUtil.Danger : Violet;
+            StarFlash(chest, knight ? new Color(1f, .75f, .7f) : Ink, main, .9f + .2f * amount, inkCore: !knight);
             if (!knight && Time.unscaledTime - lastSlashTime < SlashMemory) CrescentCut(chest);
             for (int i = 0; i < 8 + 3 * amount; i++)
             {
-                Particle p = Spawn(Shape.Shard, true, chest, i % 2 == 0 ? main : Color.white,
+                bool ink = !knight && i % 3 == 0;
+                Color c = ink ? Ink : i % 2 == 0 ? main : knight ? Color.white : SoulCore;
+                Particle p = Spawn(Shape.Shard, !ink, chest, c,
                     Random.Range(.08f, .13f), Random.Range(.2f, .35f));
                 p.Velocity = Random.insideUnitSphere * 4.5f + Vector3.up * 1.2f;
                 p.Gravity = 10f;
@@ -174,7 +183,7 @@ namespace Shadowbound
             LightFlash(chest, main, 2.1f, 2.5f, .2f);
             if (knight) ScreenEdge(ViewUtil.Danger, .4f);
             Vector3 at = chest + Vector3.up * .4f + (knight ? view.transform.right * .55f : Vector3.zero);
-            ShowNumber(at, "-" + amount, knight ? new Color(1f, .42f, .36f) : ViewUtil.Gold, amount >= 3 ? 1.35f : 1f);
+            ShowNumber(at, "-" + amount, knight ? new Color(1f, .42f, .36f) : ShadowNumber, amount >= 3 ? 1.35f : 1f);
         }
 
         /// <summary>Ölüm: mor-beyaz parlama, düz renkli duman, yükselen ruh alevleri, yerde halka ve yanık izi.</summary>
@@ -292,6 +301,89 @@ namespace Shadowbound
             LightFlash(to, Violet, 3.0f, 3.5f, .35f);
         }
 
+        // ---------- Büyü ----------
+
+        const float BoltSpeed = 13f;
+
+        class Flight
+        {
+            public Vector3 End;
+            public float Time;
+            public Particle Head, Halo;
+            public bool Done;
+        }
+
+        /// <summary>Saldırısı uzaktan büyüyle olan düşmanlar.</summary>
+        public static bool IsCaster(UnitKind kind) => kind is UnitKind.Wizard or UnitKind.Cleric or UnitKind.Vizier;
+
+        static (Color core, Color rim) BoltColors(UnitKind kind) => kind switch
+        {
+            UnitKind.Cleric => (new Color(.55f, 1f, .65f), new Color(.2f, .8f, .4f)),
+            UnitKind.Vizier => (new Color(1f, .85f, .35f), new Color(.95f, .6f, .1f)),
+            _ => (new Color(1f, .62f, .2f), new Color(1f, .3f, .05f))
+        };
+
+        /// <summary>
+        /// Büyücünün saldırısı: elinde parlayıp her yöne birer büyü topu fırlatır; toplar arkalarında
+        /// kıvılcım bırakarak uçar, vardıkları yerde yıldız gibi patlar. Hepsi varınca biter.
+        /// </summary>
+        public IEnumerator Bolts(UnitKind caster, Vector3 from, List<Vector3> ends)
+        {
+            (Color core, Color rim) = BoltColors(caster);
+            StarFlash(from, core, rim, .6f, inkCore: true);
+            LightFlash(from, rim, 2.4f, 2.5f, .25f);
+            var flights = ends.Select(end => new Flight
+            {
+                End = end,
+                Time = Mathf.Max(.08f, Vector3.Distance(from, end) / BoltSpeed),
+                // Bloom açık renkleri beyaza çevirir: öz katı renkle, hale sönük ve küçük.
+                Halo = Hold(Spawn(Shape.Glow, true, from, Dim(Dim(rim)), .45f, 10f)),
+                Head = Hold(Spawn(Shape.Dot, false, from, core, .2f, 10f))
+            }).ToList();
+
+            float elapsed = 0f;
+            while (flights.Any(f => !f.Done))
+            {
+                elapsed += Time.deltaTime;
+                foreach (Flight f in flights.Where(f => !f.Done))
+                {
+                    float k = Mathf.Clamp01(elapsed / f.Time);
+                    Vector3 pos = Vector3.Lerp(from, f.End, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * .25f);
+                    f.Head.Sprite.transform.position = f.Halo.Sprite.transform.position = pos;
+                    Particle spark = Spawn(Shape.Dot, Random.value < .5f, pos, Random.value < .3f ? core : rim, Random.Range(.06f, .12f), .25f);
+                    spark.Velocity = Random.insideUnitSphere * .4f;
+                    if (k < 1f) continue;
+                    f.Done = true;
+                    f.Head.Age = f.Head.Life;
+                    f.Halo.Age = f.Halo.Life;
+                    BoltImpact(f.End, core, rim);
+                }
+                yield return null;
+            }
+        }
+
+        /// <summary>Elle taşınan parçacık: yerinde durur, boyu sabit kalır.</summary>
+        static Particle Hold(Particle p)
+        {
+            p.EndSize = p.StartSize;
+            p.Drag = 0f;
+            return p;
+        }
+
+        void BoltImpact(Vector3 pos, Color core, Color rim)
+        {
+            StarFlash(pos, core, rim, .8f, inkCore: true);
+            for (int i = 0; i < 10; i++)
+            {
+                Particle p = Spawn(Shape.Shard, true, pos, i % 2 == 0 ? rim : core, Random.Range(.08f, .13f), Random.Range(.2f, .32f));
+                p.Velocity = Random.insideUnitSphere * 4f + Vector3.up * 1.2f;
+                p.Gravity = 10f;
+                p.Stretch = .35f;
+            }
+            Ring(pos + Vector3.down * .55f, rim, .25f, 1.4f, .35f);
+            LightFlash(pos, rim, 3f, 2.5f, .25f);
+        }
+
         /// <summary>Gölge bir ruhu emdiğinde küçük bir parlama.</summary>
         public void SoulPop(Vector3 pos)
         {
@@ -362,32 +454,40 @@ namespace Shadowbound
 
         // ---------- Yapı taşları ----------
 
-        void StarFlash(Vector3 pos, Color core, Color rim, float size)
+        /// <param name="inkCore">Çekirdek parlamak yerine düz, koyu çizilir (gölge saldırısı).</param>
+        void StarFlash(Vector3 pos, Color core, Color rim, float size, bool inkCore = false)
         {
-            Particle back = Spawn(Shape.Star, true, pos, rim, size * 1.3f, .18f);
+            if (inkCore)
+            {
+                // Toplanır mor aydınlık zeminde beyaza döner; kenarı düz mor çizip parıltıyı arkaya koy.
+                Particle halo = Spawn(Shape.Glow, true, pos, Dim(rim), size * 1.8f, .22f);
+                halo.Curve = Curve.Flash;
+                halo.Drag = 0f;
+            }
+            Particle back = Spawn(Shape.Star, !inkCore, pos, rim, size * 1.3f, .18f);
             back.Curve = Curve.Flash;
             back.Angle = 45f + Random.Range(-15f, 15f);
             back.Drag = 0f;
             back.Sprite.sortingOrder = ParticleOrder + 1;
-            Particle front = Spawn(Shape.Star, true, pos, core, size, .14f);
+            Particle front = Spawn(Shape.Star, !inkCore, pos, core, inkCore ? size * .7f : size, inkCore ? .17f : .14f);
             front.Curve = Curve.Flash;
             front.Angle = Random.Range(-15f, 15f);
             front.Drag = 0f;
             front.Sprite.sortingOrder = ParticleOrder + 2;
         }
 
-        /// <summary>Düşmanın üstünde kesik yönünde mor kenarlı beyaz bir hilal.</summary>
+        /// <summary>Düşmanın üstünde kesik yönünde mor parıltılı kara bir hilal.</summary>
         void CrescentCut(Vector3 chest)
         {
             float angle = ScreenAngle(slashDir) + Random.Range(-15f, 15f);
-            Particle outer = Spawn(Shape.Crescent, true, chest, Violet, 1.25f, .22f);
+            Particle outer = Spawn(Shape.Crescent, false, chest, Violet, 1.25f, .22f);
             outer.Angle = angle;
             outer.Curve = Curve.Flash;
             outer.EndSize = 1.55f;
             outer.Fade = true;
             outer.Drag = 0f;
             outer.Sprite.sortingOrder = ParticleOrder + 3;
-            Particle inner = Spawn(Shape.Crescent, true, chest, Color.white, .9f, .16f);
+            Particle inner = Spawn(Shape.Crescent, false, chest, Ink, .9f, .18f);
             inner.Angle = angle;
             inner.Curve = Curve.Flash;
             inner.EndSize = 1.1f;
@@ -431,14 +531,15 @@ namespace Shadowbound
             return p;
         }
 
-        void AddBeam(Vector3 from, Vector3 to, Color color, float width, float life)
+        /// <param name="ink">Parlamadan, düz ve koyu çizilir; parlayan ışının önünde durur.</param>
+        void AddBeam(Vector3 from, Vector3 to, Color color, float width, float life, bool ink = false)
         {
             var line = new GameObject("Işın").AddComponent<LineRenderer>();
             line.transform.SetParent(transform, false);
-            line.sharedMaterial = beamMaterial;
+            line.sharedMaterial = ink ? inkBeamMaterial : beamMaterial;
             line.positionCount = 2;
             line.numCapVertices = 6;
-            line.sortingOrder = ParticleOrder + (color == Color.white ? 6 : 5);
+            line.sortingOrder = ParticleOrder + (ink || color == Color.white ? 6 : 5);
             line.SetPosition(0, from);
             line.SetPosition(1, to);
             line.startColor = line.endColor = color;

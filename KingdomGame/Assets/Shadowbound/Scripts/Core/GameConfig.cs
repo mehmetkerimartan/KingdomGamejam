@@ -6,7 +6,28 @@ namespace Shadowbound
 {
     public enum UnitKind { Knight, Skeleton, Goblin, Wizard, Cleric, Spearman, Ogre, Centaur, Vizier }
     public enum Zone { Gothic, Dungeon }
-    public enum CardId { SharpBond, LongBond, KnightLeap, Whip, Chain, Recall, Execute, BloodBond }
+    /// <summary>Asset'te sayı olarak saklanır: yeni kart sona eklenir, eskisinin yeri değişmez.</summary>
+    public enum CardId { SharpBond, LongBond, KnightLeap, Whip, Chain, DeepWell, Execute, BloodBond }
+
+    public enum AbilityKind
+    {
+        /// <summary>Gölge bulunduğu yerden düz, çapraz veya (At Hamlesi ile) L biçiminde uzanır.</summary>
+        Extend,
+        /// <summary>Şövalye bağ boyunca gölgeye doğru çekilir, yoldakiler kesilir.</summary>
+        Pull
+    }
+
+    /// <summary>Her tur oyuncuya sunulan seçeneklerden biri; tuşu listedeki sırasıdır.</summary>
+    [Serializable]
+    public class AbilityDef
+    {
+        public AbilityKind kind;
+        public string title;
+        [Tooltip("{0} yerine gölgenin erişimi yazılır.")]
+        [TextArea] public string description;
+        public int cost = 1;
+        [Tooltip("Uzatmada gölgenin bir hamlede gidebileceği en uzak kare.")] public int reach = 2;
+    }
 
     /// <summary>Bir karakterin sayıları. Denge ayarı GameConfig asset'inden yapılır.</summary>
     [Serializable]
@@ -45,11 +66,21 @@ namespace Shadowbound
     [CreateAssetMenu(menuName = "Shadowbound/Game Config")]
     public class GameConfig : ScriptableObject
     {
+        [Header("Tur")]
+        [Tooltip("Her tur başında dolan mana.")] public int manaPerTurn = 2;
+        public List<AbilityDef> abilities = new List<AbilityDef>
+        {
+            new AbilityDef { kind = AbilityKind.Extend, title = "Uzat", cost = 1, reach = 2,
+                description = "Gölgeyi {0} kareye kadar uzat. Şövalyeyle hizaya gelirse aradakiler kesilir." },
+            new AbilityDef { kind = AbilityKind.Pull, title = "Çek", cost = 1, reach = 0,
+                description = "Şövalyeyi bağ boyunca gölgeye doğru çek. Yoldaki düşmanlar kesilir." },
+            new AbilityDef { kind = AbilityKind.Extend, title = "Uzun uzat", cost = 2, reach = 4,
+                description = "Gölgeyi {0} kareye kadar uzat. Şövalyeyle hizaya gelirse aradakiler kesilir." }
+        };
+
         [Header("Gölge ve bağ")]
-        public int shadowMoveRange = 3;
-        public int bondLength = 4;
+        [Tooltip("Gölge şövalyeden en fazla bu kadar uzaklaşır.")] public int bondLength = 4;
         public int cutDamage = 2;
-        public int recallCooldown = 3;
         public int bloodBondHeal = 4;
 
         [Header("İlerleme")]

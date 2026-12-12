@@ -8,24 +8,32 @@ namespace Shadowbound
     /// <summary>Botun oyun becerisi. Gerçek oyuncular Acemi ile Usta arasında bir yerdedir.</summary>
     public enum BotSkill
     {
-        /// <summary>Rastgele bir yasal kareye gider.</summary>
+        /// <summary>Rastgele bir seçenekle rastgele bir kareye gider.</summary>
         Random,
-        /// <summary>En çok düşman kesen kareyi seçer, ileriyi düşünmez.</summary>
+        /// <summary>En çok düşman kesen seçeneği ve kareyi alır, ileriyi düşünmez.</summary>
         Novice,
-        /// <summary>Her hamleyi kopyada oynayıp düşmanların cevabından sonraki durumu puanlar.</summary>
+        /// <summary>
+        /// Her hamleyi kopyada turun en iyi devamıyla birlikte oynar, düşmanların cevabından
+        /// sonraki durumu puanlar.
+        /// </summary>
         Expert
     }
 
     /// <summary>Denge testi için gölgeyi oynayan bot. Kart seçimi her seviyede rastgeledir.</summary>
     public class BalanceBot
     {
-        enum ActionType { Move, Pass, Recall }
-
         struct BotAction
         {
-            public ActionType Type;
+            /// <summary>-1: turu bitir.</summary>
+            public int Ability;
             public Vector2Int Tile;
+            public bool IsPass => Ability < 0;
         }
+
+        static readonly BotAction Pass = new BotAction { Ability = -1 };
+
+        /// <summary>Usta bot, ilk elemede en iyi çıkan bu kadar hamlenin devamını da dener.</summary>
+        const int ExpertBranching = 4;
 
         // Puan ağırlıkları: şövalyenin canı her şeyden önemli, sonra düşmanları eritmek.
         const int LostScore = -1_000_000;
@@ -46,14 +54,14 @@ namespace Shadowbound
             this.rng = rng;
         }
 
-        /// <summary>Gölgenin bir hamlesini yapar: kareye gitmek, Geri Çağır veya turu geçmek.</summary>
+        /// <summary>Oyuncunun bir hamlesini yapar: bir seçeneği bir kareye kullanmak ya da turu bitirmek.</summary>
         public void PlayMove(Battle battle)
         {
             List<BotAction> options = Options(battle);
             BotAction choice = Skill switch
             {
                 BotSkill.Random => options[rng.Next(options.Count)],
-                BotSkill.Novice => PickBest(options, a => a.Type == ActionType.Move ? battle.PreviewCut(a.Tile).Count : -1),
+                BotSkill.Novice => PickBest(options, a => a.IsPass ? -1 : battle.PreviewUse(a.Ability, a.Tile).Count),
                 _ => PickExpert(battle, options)
             };
             Apply(battle, choice);
@@ -63,27 +71,29 @@ namespace Shadowbound
 
         List<BotAction> Options(Battle battle)
         {
-            var options = battle.LegalShadowMoves().Select(t => new BotAction { Type = ActionType.Move, Tile = t }).ToList();
-            if (battle.CanRecall) options.Add(new BotAction { Type = ActionType.Recall });
-            if (options.Count == 0 || Skill == BotSkill.Expert) options.Add(new BotAction { Type = ActionType.Pass });
+            var options = new List<BotAction>();
+            for (int i = 0; i < battle.Abilities.Count; i++)
+                if (battle.CanUse(i))
+                    options.AddRange(battle.Targets(i).Select(t => new BotAction { Ability = i, Tile = t }));
+            if (options.Count == 0 || Skill == BotSkill.Expert) options.Add(Pass);
             return options;
         }
 
         static void Apply(Battle battle, BotAction action)
         {
-            switch (action.Type)
-            {
-                case ActionType.Move: battle.MoveShadow(action.Tile); break;
-                case ActionType.Recall: battle.Recall(); break;
-                default: battle.Pass(); break;
-            }
+            if (action.IsPass) battle.Pass();
+            else battle.Use(action.Ability, action.Tile);
         }
 
         BotAction PickExpert(Battle battle, List<BotAction> options)
         {
             // Bütün adaylar aynı zarla denenir ki biri şanslı çağırma yüzünden öne geçmesin.
             int seed = rng.Next();
-            return PickBest(options, a => Evaluate(battle, a, seed, followUps: 1));
+            // Önce her hamleyi tek başına puanla, sonra en iyi birkaçını turun en iyi devamıyla yeniden puanla.
+            var quick = options.ToDictionary(a => a, a => Evaluate(battle, a, seed, followUps: 0));
+            var deep = new HashSet<BotAction>(options.Where(a => !a.IsPass)
+                .OrderByDescending(a => quick[a]).Take(ExpertBranching));
+            return PickBest(options, a => deep.Contains(a) ? Evaluate(battle, a, seed, followUps: 1) : quick[a]);
         }
 
         /// <summary>Hamleyi kopyada yapar, düşmanlar oynar, ortaya çıkan durumu puanlar.</summary>
@@ -91,7 +101,7 @@ namespace Shadowbound
         {
             Battle copy = battle.Clone(battle.Run.Clone(), new Random(seed));
             Apply(copy, action);
-            // Zincirleme ve Geri Çağır turu bitirmez: bir sonraki hamlenin en iyisini de hesaba kat.
+            // Mana kaldıysa tur bitmez: bir sonraki hamlenin en iyisini de hesaba kat.
             if (!copy.Cleared && !copy.TurnSpent)
             {
                 if (followUps > 0) return Options(copy).Max(a => Evaluate(copy, a, seed, followUps - 1));

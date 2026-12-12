@@ -31,7 +31,9 @@ namespace Shadowbound
     {
         ShadowMoved, ShadowDragged, BondCut, KnightMoved, KnightAttacked, KnightRecalled,
         EnemyMoved, EnemyAttacked, EnemyLeaped, EnemyHealed, EnemySummoned,
-        UnitDamaged, UnitDied, SoulAbsorbed, ExtraMove, IntentsPlanned, RoomCleared, KnightDied
+        UnitDamaged, UnitDied, SoulAbsorbed, ExtraMove, IntentsPlanned, RoomCleared, KnightDied,
+        /// <summary>Tur sonunda gölge şövalyenin ayağına geri çekildi.</summary>
+        ShadowReturned
     }
 
     /// <summary>Kuralların ürettiği olay; görüntü tarafı bunları sırayla oynatır.</summary>

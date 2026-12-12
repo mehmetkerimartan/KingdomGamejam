@@ -28,6 +28,7 @@ namespace Shadowbound
         Vector3 cameraHome;
         Vector2Int? hovered;
         List<GameEvent> pendingEvents;
+        int selectedAbility;
         int pickedCard = -1;
         bool paused, running;
 
@@ -43,13 +44,15 @@ namespace Shadowbound
             hud.Build();
             fx = Fx.Create(view, hud.Font);
             hud.PassClicked += RequestPass;
-            hud.RecallClicked += RequestRecall;
+            // Duygu'nun sol paneli gelince tıklamalar buraya bağlanır; panel yoksa 1-2-3 tuşları yeter.
+            typeof(HudView).GetEvent("AbilityClicked")?.AddEventHandler(hud, new System.Action<int>(SelectAbility));
             hud.PauseClicked += Pause;
             hud.Clicked += () => sfx.Play(Sound.Click);
             hud.SfxPreview += () => sfx.Play(Sound.Soul);
             hud.SpeedChanged += ApplySpeed;
             ApplySpeed();
             OpenPath(0);
+            music.PlayMenu();
             hud.ShowMainMenu(() => StartRun(0));
         }
 
@@ -135,6 +138,7 @@ namespace Shadowbound
             hud.HideBanner();
             hud.ShowBattle(false);
             OpenPath(0);
+            music.PlayMenu();
             hud.ShowMainMenu(() => StartRun(0));
         }
 
@@ -172,7 +176,8 @@ namespace Shadowbound
             hud.SetHint("");
             hud.SetTooltip(null);
             hud.SetPassEnabled(false);
-            hud.SetRecall(run.Has(CardId.Recall), false, 0);
+            hud.SetRecall(false, false, 0);
+            selectedAbility = 0;
             RefreshHud();
             RefreshIntents();
             yield return hud.Banner(room.title, .8f);
@@ -224,7 +229,7 @@ namespace Shadowbound
             });
             yield return walk;
             StopCoroutine(trail);
-            yield return shadow.Slide(next.Shadow + offset, .2f);
+            yield return shadow.Slide(next.Knight + offset, .2f);
             board.Advance(config.rooms, RoomIndex + 1);
         }
 
@@ -233,25 +238,49 @@ namespace Shadowbound
         IEnumerator PlayerMove()
         {
             pendingEvents = null;
-            hovered = null;
-            board.ShowMoves(battle.LegalShadowMoves(), t => battle.PreviewCut(t).Count);
-            board.ShowKnightPlan(battle.PlanKnight(), battle.Knight.Pos);
-            hud.SetRecall(run.Has(CardId.Recall), battle.CanRecall, battle.RecallCooldown);
-            hud.SetPassEnabled(true);
-            hud.SetHint(RoomIndex == 0
-                ? "Mor bir kareye tıkla. Parlak mor kareler düşman keser.\nKırmızı karelere düşman vuracak. Mavi nokta şövalyenin gideceği yer."
-                : "");
+            if (!battle.CanUse(selectedAbility)) selectedAbility = FirstUsable();
             AwaitingMove = true;
+            ShowAbilityTargets();
+            board.ShowKnightPlan(battle.PlanKnight(), battle.Knight.Pos);
+            hud.SetPassEnabled(true);
+            RefreshAbilities();
             while (pendingEvents == null) yield return null;
             board.ClearPlayerMarks();
             hud.SetPassEnabled(false);
-            hud.SetRecall(run.Has(CardId.Recall), false, battle.RecallCooldown);
+            RefreshAbilities();
             yield return PlayEvents(pendingEvents);
+        }
+
+        int FirstUsable()
+        {
+            for (int i = 0; i < battle.Abilities.Count; i++)
+                if (battle.CanUse(i)) return i;
+            return -1;
+        }
+
+        /// <summary>Seçili seçeneğin tıklanabilecek karelerini yakar.</summary>
+        void ShowAbilityTargets()
+        {
+            board.ShowCutPreview(null, new List<Unit>());
+            if (selectedAbility < 0) board.ShowMoves(new List<Vector2Int>(), _ => 0);
+            else board.ShowMoves(battle.Targets(selectedAbility), t => battle.PreviewUse(selectedAbility, t).Count);
+            if (hovered != null) Hover(hovered);
+        }
+
+        /// <summary>1, 2, 3 tuşları veya sol paneldeki seçenek.</summary>
+        public void SelectAbility(int index)
+        {
+            if (!AwaitingMove || index == selectedAbility || !battle.CanUse(index)) return;
+            selectedAbility = index;
+            sfx.Play(Sound.Click);
+            ShowAbilityTargets();
+            RefreshAbilities();
         }
 
         public void RequestMove(Vector2Int tile)
         {
-            if (AwaitingMove && battle.LegalShadowMoves().Contains(tile)) Commit(battle.MoveShadow(tile));
+            if (AwaitingMove && selectedAbility >= 0 && battle.Targets(selectedAbility).Contains(tile))
+                Commit(battle.Use(selectedAbility, tile));
         }
 
         public void RequestPass()
@@ -259,11 +288,6 @@ namespace Shadowbound
             if (!AwaitingMove) return;
             battle.Pass();
             Commit(new List<GameEvent>());
-        }
-
-        public void RequestRecall()
-        {
-            if (AwaitingMove && battle.CanRecall) Commit(battle.Recall());
         }
 
         void Commit(List<GameEvent> events)
@@ -314,7 +338,8 @@ namespace Shadowbound
             else if (AwaitingMove)
             {
                 if (keys.spaceKey.wasPressedThisFrame) RequestPass();
-                else if (keys.rKey.wasPressedThisFrame) RequestRecall();
+                for (int i = 0; i < battle.Abilities.Count && i < 9; i++)
+                    if (keys[Key.Digit1 + i].wasPressedThisFrame) SelectAbility(i);
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Deneme kısayolu: F1-F7 ilgili odadan yeni oyun başlatır.
@@ -338,18 +363,55 @@ namespace Shadowbound
             Unit unit = tile == null ? null : battle.Knight.Pos == tile ? battle.Knight : battle.EnemyAt(tile.Value);
             hud.SetTooltip(unit);
             if (!AwaitingMove) return;
-            bool legal = tile != null && battle.LegalShadowMoves().Contains(tile.Value);
-            if (legal) board.ShowCutPreview(tile, battle.PreviewCut(tile.Value));
+            bool legal = tile != null && selectedAbility >= 0 && battle.Targets(selectedAbility).Contains(tile.Value);
+            if (legal) board.ShowCutPreview(tile, battle.PreviewUse(selectedAbility, tile.Value));
             else board.ShowCutPreview(null, new List<Unit>());
         }
 
+        /// <summary>
+        /// Farenin gösterdiği kare. Karakterin gövdesi arkasındaki kareyi örter: önce karakterlere bakılır.
+        /// Zemin isabeti seçilebilir bir kareye düşmezse (kolon, kenar) yakındaki seçilebilir kareye yapışır.
+        /// </summary>
         Vector2Int? TileUnder(Vector2 screen)
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return null;
+            Vector2Int? figure = FigureUnder(screen);
+            if (figure != null) return figure;
             Ray ray = view.ScreenPointToRay(screen);
-            if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance)) return null;
-            Vector2Int tile = ViewUtil.Tile(ray.GetPoint(distance));
+            if (!new Plane(Vector3.up, ViewUtil.Origin).Raycast(ray, out float distance)) return null;
+            Vector3 point = ray.GetPoint(distance);
+            Vector2Int tile = ViewUtil.Tile(point);
+            if (AwaitingMove && selectedAbility >= 0 && !battle.Targets(selectedAbility).Contains(tile))
+            {
+                Vector2Int? near = battle.Targets(selectedAbility)
+                    .Where(t => Vector3.Distance(ViewUtil.World(t), point) < SnapDistance)
+                    .OrderBy(t => Vector3.Distance(ViewUtil.World(t), point)).Cast<Vector2Int?>().FirstOrDefault();
+                if (near != null && !battle.Map.Walkable(tile)) return near;
+            }
             return battle.Map.Walkable(tile) ? tile : (Vector2Int?)null;
+        }
+
+        const float SnapDistance = .9f;
+        const float FigureHeight = 1.35f;
+        const float FigureHalfWidth = .38f;
+
+        /// <summary>Ekranda imlecin altında duran karakterin karesi; üst üste binenlerde kameraya yakın olan.</summary>
+        Vector2Int? FigureUnder(Vector2 screen)
+        {
+            Vector2Int? best = null;
+            float bestDepth = float.MaxValue;
+            foreach (UnitView figure in units.Values)
+            {
+                if (figure == null || figure.Unit == null || !figure.Unit.Alive) continue;
+                Vector3 feet = view.WorldToScreenPoint(figure.transform.position);
+                Vector3 head = view.WorldToScreenPoint(figure.transform.position + Vector3.up * FigureHeight);
+                float half = Vector3.Distance(feet, view.WorldToScreenPoint(figure.transform.position + view.transform.right * FigureHalfWidth));
+                if (feet.z <= 0 || screen.y < feet.y - half * .5f || screen.y > head.y || Mathf.Abs(screen.x - feet.x) > half) continue;
+                if (feet.z >= bestDepth) continue;
+                bestDepth = feet.z;
+                best = figure.Unit.Pos;
+            }
+            return best;
         }
 
         void LateUpdate()
@@ -378,6 +440,10 @@ namespace Shadowbound
                     break;
                 case GameEventType.ShadowDragged:
                     yield return shadow.Slide(e.To, .15f);
+                    break;
+                case GameEventType.ShadowReturned:
+                    sfx.Play(Sound.Move);
+                    yield return shadow.Retract(e.To);
                     break;
                 case GameEventType.BondCut:
                     sfx.Play(Sound.Cut);
@@ -408,7 +474,14 @@ namespace Shadowbound
                     yield return units[e.Unit].Hop(e.To, .3f, .18f);
                     break;
                 case GameEventType.EnemyAttacked:
-                    yield return units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0]));
+                    if (Fx.IsCaster(e.Unit.Kind))
+                    {
+                        StartCoroutine(units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0])));
+                        yield return new WaitForSeconds(.12f);
+                        sfx.Play(Sound.Cast);
+                        yield return fx.Bolts(e.Unit.Kind, units[e.Unit].Chest, BoltEnds(e.Unit, e.Tiles));
+                    }
+                    else yield return units[e.Unit].Lunge(ViewUtil.World(e.Tiles[0]));
                     sfx.Play(Sound.Hit);
                     break;
                 case GameEventType.EnemyLeaped:
@@ -464,7 +537,8 @@ namespace Shadowbound
                     hud.SetXp(run.Xp, run.XpNeeded);
                     break;
                 case GameEventType.ExtraMove:
-                    hud.SetHint("Zincirleme: bir hamle daha!");
+                    hud.SetHint("Zincirleme: +1 mana!");
+                    fx.ShowNumber(units[battle.Knight].Chest + Vector3.up * .6f, "+1 mana", ViewUtil.Violet);
                     yield return new WaitForSeconds(.35f);
                     break;
                 case GameEventType.IntentsPlanned:
@@ -474,6 +548,49 @@ namespace Shadowbound
         }
 
         void AddUnit(Unit unit) => units[unit] = UnitView.Create(unit, board.UnitsRoot, hud.Font);
+
+        /// <summary>Büyü her yönde ışının sonuna kadar gider; şövalyeye değerse orada patlar.</summary>
+        List<Vector3> BoltEnds(Unit caster, List<Vector2Int> tiles) => tiles
+            .GroupBy(t => new Vector2Int(System.Math.Sign(t.x - caster.Pos.x), System.Math.Sign(t.y - caster.Pos.y)))
+            .Select(ray => ray.Contains(battle.Knight.Pos) ? battle.Knight.Pos : ray.OrderBy(t => Battle.Distance(t, caster.Pos)).Last())
+            .Select(t => ViewUtil.World(t) + Vector3.up * .55f)
+            .ToList();
+
+        static readonly System.Reflection.MethodInfo SetAbilities = typeof(HudView).GetMethod("SetAbilities");
+
+        /// <summary>
+        /// Seçenekleri arayüze verir. Duygu'nun sol paneli (HudView.SetAbilities) gelene kadar
+        /// mana ve seçenekler alttaki ipucu satırında gösterilir.
+        /// </summary>
+        void RefreshAbilities()
+        {
+            if (battle == null) return;
+            IReadOnlyList<AbilityDef> list = battle.Abilities;
+            string[] titles = list.Select(a => a.title).ToArray();
+            string[] descriptions = list.Select(a => string.Format(a.description, run.Reach(a))).ToArray();
+            int[] costs = list.Select(a => a.cost).ToArray();
+            bool[] usable = Enumerable.Range(0, list.Count).Select(i => AwaitingMove && battle.CanUse(i)).ToArray();
+            int selected = AwaitingMove ? selectedAbility : -1;
+            string tutorial = RoomIndex == 0 && AwaitingMove ? Tutorial : "";
+            if (SetAbilities != null)
+            {
+                SetAbilities.Invoke(hud, new object[] { titles, descriptions, costs, usable, selected, battle.Mana, battle.MaxMana });
+                hud.SetHint(tutorial);
+                return;
+            }
+            IEnumerable<string> options = Enumerable.Range(0, list.Count).Select(i =>
+            {
+                string text = $"[{i + 1}] {titles[i]} ({costs[i]})";
+                return i == selected ? $"<color=#d9c2ff><b>{text}</b></color>"
+                    : usable[i] ? text : $"<color=#6f6680>{text}</color>";
+            });
+            string line = $"<color=#b48cff>Mana {battle.Mana}/{battle.MaxMana}</color>     " + string.Join("     ", options);
+            hud.SetHint(tutorial.Length > 0 ? line + "\n" + tutorial : line);
+        }
+
+        const string Tutorial =
+            "Gölge şövalyenin ayağından uzanır. Hizaya gelince aradaki düşmanlar kesilir.\n" +
+            "Kırmızı karelere düşman vuracak. Boşluk: turu bitir, gölge geri döner.";
 
         void RefreshHud()
         {
