@@ -7,9 +7,14 @@ namespace Shadowbound
     /// <summary>Tahta, bölüm dekoru, kare vurguları, yerdeki ruhlar ve bağ çizgisi.</summary>
     public class BoardView : MonoBehaviour
     {
-        static readonly Color MoveMark = new Color(.72f, .42f, 1f, .85f);
-        static readonly Color CutMark = new Color(.86f, .5f, 1f, .95f);
-        static readonly Color MarkEdge = new Color(.13f, .03f, .24f, .8f);
+        // Gidilebilen kare: ince mor çerçeve. Kesen kare: dolu, parlak mor ve nabız gibi atan.
+        // Tehlikeli kare: kırmızı çizgili. Farenin üstündeki kare beyaz parlar.
+        static readonly Color MoveFill = new Color(.5f, .28f, 1f, .24f);
+        static readonly Color MoveEdge = new Color(.8f, .62f, 1f, 1f);
+        static readonly Color CutFill = new Color(.93f, .8f, 1f, .92f);
+        static readonly Color CutEdge = new Color(1f, .96f, 1f, 1f);
+        static readonly Color MarkEdge = new Color(.07f, .02f, .14f, .9f);
+        const float MarkSize = .86f;
 
         [SerializeField] Material line;
         [Tooltip("Oda prefab'ları, GameConfig'teki oda sırasıyla.")]
@@ -18,6 +23,8 @@ namespace Shadowbound
         readonly List<SpriteRenderer> moveMarks = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> dangerMarks = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> cutMarks = new List<SpriteRenderer>();
+        // Nabız gibi atan işaretler ve asıl renkleri.
+        readonly List<(SpriteRenderer mark, Color color, float scale)> pulsing = new List<(SpriteRenderer, Color, float)>();
         readonly Dictionary<Vector2Int, Transform> souls = new Dictionary<Vector2Int, Transform>();
 
         readonly List<SpriteRenderer> abyss = new List<SpriteRenderer>();
@@ -122,10 +129,10 @@ namespace Shadowbound
             Clear(moveMarks);
             foreach (Vector2Int tile in tiles)
             {
-                int cuts = cutCount(tile);
-                float size = cuts > 0 ? .8f : .36f;
-                Mark(moveMarks, tile, MarkEdge, size + .1f, -7);
-                Mark(moveMarks, tile, cuts > 0 ? CutMark : MoveMark, size, -6);
+                bool cuts = cutCount(tile) > 0;
+                Mark(moveMarks, tile, ViewUtil.Frame, MarkEdge, MarkSize + .08f, -8);
+                Mark(moveMarks, tile, ViewUtil.Fill, cuts ? CutFill : MoveFill, MarkSize, -7, cuts);
+                Mark(moveMarks, tile, ViewUtil.Frame, cuts ? CutEdge : MoveEdge, MarkSize, -6);
             }
         }
 
@@ -134,19 +141,41 @@ namespace Shadowbound
             Clear(dangerMarks);
             foreach (Unit enemy in enemies)
             {
-                if (enemy.Intent.Type is IntentType.Attack or IntentType.Leap)
-                    foreach (Vector2Int tile in enemy.Intent.Tiles) Mark(dangerMarks, tile, ViewUtil.Danger.WithAlpha(.5f), .94f, -8);
-                else if (enemy.Intent.Type == IntentType.Summon)
-                    foreach (Vector2Int tile in enemy.Intent.Tiles) Mark(dangerMarks, tile, ViewUtil.Gold.WithAlpha(.5f), .6f, -8);
+                Color color = enemy.Intent.Type is IntentType.Attack or IntentType.Leap ? ViewUtil.Danger
+                    : enemy.Intent.Type == IntentType.Summon ? ViewUtil.Gold : Color.clear;
+                if (color.a == 0) continue;
+                foreach (Vector2Int tile in enemy.Intent.Tiles)
+                {
+                    Mark(dangerMarks, tile, ViewUtil.Hatch, color.WithAlpha(.6f), .96f, -11);
+                    Mark(dangerMarks, tile, ViewUtil.Frame, color, .96f, -10);
+                }
             }
         }
 
+        /// <summary>Farenin üstündeki gidilebilen kare ve oraya gidince kesilecek düşmanlar.</summary>
         public void ShowCutPreview(Vector2Int? shadowTile, IEnumerable<Unit> victims)
         {
             Clear(cutMarks);
             if (shadowTile == null) return;
-            Mark(cutMarks, shadowTile.Value, Color.white.WithAlpha(.75f), .9f, -5);
-            foreach (Unit victim in victims) Mark(cutMarks, victim.Pos, ViewUtil.Gold.WithAlpha(.9f), .94f, -5);
+            Mark(cutMarks, shadowTile.Value, ViewUtil.Fill, Color.white.WithAlpha(.45f), .94f, -5, true);
+            Mark(cutMarks, shadowTile.Value, ViewUtil.Frame, Color.white, 1f, -4, true);
+            foreach (Unit victim in victims)
+            {
+                Mark(cutMarks, victim.Pos, ViewUtil.Fill, ViewUtil.Gold.WithAlpha(.5f), .94f, -5);
+                Mark(cutMarks, victim.Pos, ViewUtil.Frame, ViewUtil.Gold, 1f, -4, true);
+            }
+        }
+
+        void Update()
+        {
+            float beat = .5f + .5f * Mathf.Sin(Time.time * 5f);
+            for (int i = pulsing.Count - 1; i >= 0; i--)
+            {
+                var (mark, color, scale) = pulsing[i];
+                if (mark == null) { pulsing.RemoveAt(i); continue; }
+                mark.color = color.WithAlpha(color.a * (.7f + .3f * beat));
+                mark.transform.localScale = Vector3.one * scale * (1f + .04f * beat);
+            }
         }
 
         public void ShowKnightPlan(KnightPlan plan, Vector2Int knight)
@@ -181,12 +210,13 @@ namespace Shadowbound
             Clear(cutMarks);
         }
 
-        void Mark(List<SpriteRenderer> list, Vector2Int tile, Color color, float size, int order)
+        void Mark(List<SpriteRenderer> list, Vector2Int tile, Sprite shape, Color color, float size, int order, bool pulse = false)
         {
-            SpriteRenderer r = ViewUtil.NewSprite("Vurgu", transform, ViewUtil.Square, color, order);
+            SpriteRenderer r = ViewUtil.NewSprite("Vurgu", transform, shape, color, order);
             r.transform.SetPositionAndRotation(ViewUtil.World(tile, .008f), Quaternion.Euler(90, 0, 0));
             r.transform.localScale = Vector3.one * size;
             list.Add(r);
+            if (pulse) pulsing.Add((r, color, size));
         }
 
         static void Clear(List<SpriteRenderer> list)

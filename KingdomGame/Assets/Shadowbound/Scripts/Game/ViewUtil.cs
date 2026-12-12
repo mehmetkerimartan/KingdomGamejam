@@ -15,7 +15,7 @@ namespace Shadowbound
         public static readonly Color Gold = new Color(1f, 0.82f, 0.4f);
         public static readonly Color HealGreen = new Color(0.4f, 1f, 0.5f);
 
-        static Sprite square, disc;
+        static Sprite square, disc, frame, fill, hatch;
 
         /// <summary>Karakter çizimi: Resources/Characters/goblin_attack.png gibi. Dosya yoksa null döner.</summary>
         public static Sprite Pose(UnitKind kind, string pose) =>
@@ -31,6 +31,20 @@ namespace Shadowbound
 
         public static Sprite Square => square != null ? square : square = MakeSprite(8, (x, y) => 1f);
         public static Sprite Disc => disc != null ? disc : disc = MakeSprite(64, (x, y) => Mathf.Clamp01((1f - Mathf.Sqrt(x * x + y * y)) * 16f));
+        /// <summary>Kare işaretleri: köşesi yuvarlak çerçeve, dolgu ve çizgili tehlike dolgusu.</summary>
+        public static Sprite Frame => frame != null ? frame : frame = MakeSprite(64, (x, y) => { float d = RoundBox(x, y); return Edge(-d) * Edge(d + .17f); });
+        public static Sprite Fill => fill != null ? fill : fill = MakeSprite(64, (x, y) => Edge(-RoundBox(x, y)));
+        public static Sprite Hatch => hatch != null ? hatch : hatch = MakeSprite(128, (x, y) =>
+            Edge(-RoundBox(x, y)) * (Mathf.Repeat((x + y) * 2.5f, 1f) < .5f ? 1f : .3f));
+
+        static float RoundBox(float x, float y)
+        {
+            const float r = .28f;
+            float qx = Mathf.Abs(x) - (1 - r), qy = Mathf.Abs(y) - (1 - r);
+            return new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+        }
+
+        static float Edge(float d) => Mathf.Clamp01(d * 30f);
 
         static Sprite MakeSprite(int size, Func<float, float, float> alpha)
         {
