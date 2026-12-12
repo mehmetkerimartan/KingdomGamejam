@@ -134,24 +134,25 @@ namespace Shadowbound
             PageTitle(page, "Nasıl oynanır", 80, 400);
 
             HelpColumn(page, -420, "Bağ",
-                "Sen bir şövalyenin gölgesisin. Şövalye kendi başına yürür ve savaşır.\n\n" +
-                "Şövalyeyle aynı düz ya da çapraz çizgiye geçtiğinde aranızdaki bağ gerilir " +
-                "ve arada kalan bütün düşmanları keser.\n\n" +
-                "Ölen düşmanlar yerde ruh bırakır. Gölgen üzerinden geçince ruhu emer, " +
-                "Gölge XP'si dolunca bir kart seçersin.\n\n" +
-                "Şövalye düşerse bağ kopar ve koşu biter.");
+                "Sen bir şövalyenin gölgesisin. Her tur gölgen şövalyenin ayağından başlar ve 2 mana dolar.\n\n" +
+                "Alttan bir kart seç, mor kareye tıkla: gölge oraya uzanır. Aranızdaki bağ, hangi açıda " +
+                "olursa olsun değdiği her düşmanı keser. Gölgenin durduğu kare de sayılır, bağ alçak engellerin üstünden geçer.\n\n" +
+                "Mana yettikçe kart oynamaya devam et; her uzatmada ve adımda bağdaki düşmanlar yeniden kesilir. " +
+                "Tur bitince gölge şövalyeye döner, dönerken kesmez.\n\n" +
+                "Gölgen ruhların üstünden geçince onları emer; Gölge XP dolunca yeni bir kart seçersin. " +
+                "Şövalye düşerse koşu biter.");
 
-            HelpColumn(page, 420, "Tahtayı okumak",
-                "<color=#A86BFF>Mor kare</color>  gölgenin gidebileceği yer\n" +
-                "<color=#D9B8FF>Parlak mor kare</color>  oraya gidersen düşman kesersin\n" +
-                "<color=#FF5A50>Kırmızı kare</color>  düşman sonraki turda oraya vuracak\n" +
-                "<color=#7FB2FF>Mavi nokta</color>  şövalyenin gideceği yer\n\n" +
-                "<b>Kontroller</b>\n" +
-                "Sol tık  gölgeyi taşı\n" +
-                "Boşluk  turu geç\n" +
-                "R  Geri Çağır (kartı alındıysa)\n" +
-                "1, 2, 3  kart seç\n" +
-                "Esc  duraklat / geri");
+            HelpColumn(page, 420, "Kartlar ve tahta",
+                "1  <b>Uzat</b>, 1 mana: gölgeyi 2 kareye kadar uzat\n" +
+                "2  <b>Uzun uzat</b>, 2 mana: 4 kareye kadar uzat\n" +
+                "3  <b>Adım</b>, 0 mana: şövalyeyi bir kare yürüt, turda bir kez\n\n" +
+                "<color=#B48CFF>Mor kare</color>  gölgenin gidebileceği yer\n" +
+                "<color=#EED9FF>Parlak kare</color>  oraya gidersen düşman kesersin\n" +
+                "<color=#FF4A46>Kırmızı çizgili kare</color>  düşman sonraki turda vuracak\n" +
+                "<color=#FFD166>Altın çizgili kare</color>  oraya yeni düşman çağrılacak\n" +
+                "<color=#FFE6B3>Açık sarı çizgi</color>  şövalye yanındaki düşmana vuracak\n\n" +
+                "<b>Boşluk</b>  şövalyenin adımına geç, bir daha basınca turu bitir\n" +
+                "<b>Q, E</b>  kamerayı döndür     <b>Esc</b>  duraklat / geri");
 
             MakeButton(page, "Geri  [Esc]", Center, new Vector2(0, -400), new Vector2(380, 80), () => Back());
         }
@@ -238,7 +239,7 @@ namespace Shadowbound
         {
             RectTransform box = Box(title, page, Center, new Vector2(x, 20), new Vector2(780, 620));
             Heading(box, title, 40, TextAnchor.MiddleLeft, TopLeft, new Vector2(36, -24), new Vector2(700, 60)).color = ViewUtil.Gold;
-            Text text = Label(box, body, 28, TextAnchor.UpperLeft, TopLeft, new Vector2(36, -100), new Vector2(708, 500));
+            Text text = Label(box, body, 26, TextAnchor.UpperLeft, TopLeft, new Vector2(36, -96), new Vector2(708, 500));
             text.supportRichText = true;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.lineSpacing = 1.1f;
