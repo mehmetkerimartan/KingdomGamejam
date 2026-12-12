@@ -9,7 +9,6 @@ namespace Shadowbound
 {
     public partial class HudView : MonoBehaviour
     {
-        static readonly Color Panel = new Color(.07f, .05f, .11f, .88f);
         static readonly Color Ink = new Color(.94f, .91f, .86f);
         static readonly Vector2 TopLeft = new Vector2(0, 1);
         static readonly Vector2 Center = new Vector2(.5f, .5f);
@@ -150,7 +149,7 @@ namespace Shadowbound
             {
                 int index = i;
                 float x = (i - (offer.Count - 1) / 2f) * 430;
-                Button card = MakeButton(panel, "", Center, new Vector2(x, -20), new Vector2(380, 500), () => onPick(index));
+                Button card = MakeButton(panel, "", Center, new Vector2(x, -20), new Vector2(380, 500), () => onPick(index), "card");
                 Transform face = card.transform;
                 Heading(face, offer[i].title, 42, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -50), new Vector2(340, 110)).color = ViewUtil.Gold;
                 Label(face, offer[i].description, 29, TextAnchor.UpperCenter, new Vector2(.5f, 1), new Vector2(0, -190), new Vector2(320, 230));
@@ -197,9 +196,7 @@ namespace Shadowbound
         static RectTransform Box(string label, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             RectTransform rect = Anchored(label, parent, anchor, pos, size);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = Panel;
-            image.raycastTarget = false;
+            Framed(rect, "box", Stone, Metal, Mathf.Clamp(Mathf.Min(size.x, size.y) / 110, .55f, 1));
             return rect;
         }
 
@@ -232,19 +229,20 @@ namespace Shadowbound
             return fill;
         }
 
-        Button MakeButton(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick)
+        Button MakeButton(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, Action onClick, string style = "button")
         {
             RectTransform rect = Anchored("Düğme", parent, anchor, pos, size);
-            var image = rect.gameObject.AddComponent<Image>();
+            Image image = Framed(rect, style, Color.white, Metal, Mathf.Clamp(Mathf.Min(size.x, size.y) / 110, .5f, .8f));
+            image.raycastTarget = true;
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             ColorBlock colors = button.colors;
-            colors.normalColor = new Color(.2f, .14f, .3f);
-            colors.highlightedColor = new Color(.36f, .25f, .54f);
-            colors.pressedColor = new Color(.5f, .34f, .74f);
+            colors.normalColor = new Color(.15f, .12f, .2f);
+            colors.highlightedColor = new Color(.32f, .2f, .5f);
+            colors.pressedColor = new Color(.46f, .3f, .72f);
             colors.selectedColor = colors.normalColor;
-            colors.disabledColor = new Color(.14f, .12f, .17f, .7f);
+            colors.disabledColor = new Color(.1f, .09f, .12f, .75f);
             // İlk boyama anında olsun; yoksa düğme açılırken beyazdan solar.
             float fade = colors.fadeDuration;
             colors.fadeDuration = 0;

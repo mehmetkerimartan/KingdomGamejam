@@ -27,7 +27,7 @@ Hepsi Pazar 12:00'ye kadar. Yeni hazır asset kullanırsan lisansına bak, adın
 
 **Duygu**
 1. ~~**Can ve mana Diablo'daki gibi küre olsun.** Sol altta kırmızı can küresi, sağ altta mor mana küresi; içindeki sıvı dolu/boş oranı kadar dolu, üstünde sayı. Sol üstteki can çubuğu ve kartların solundaki şimdiki mana yuvarlağı kalkar. Kart eli ve mana kodu `HudHand.cs`'te, bu dosya artık senin.~~ **Yapıldı** (`HudOrbs.cs`). Seçili kartın harcayacağı mana kürede altın renkle görünür, can düşünce açık renkli iz yavaşça iner. Turu geç ve Geri Çağır düğmeleri mana küresinin soluna, ipucu yazısı can küresinin sağına geçti.
-2. **Arayüz temaya uysun, hazır asset ile.** 7. maddeyi düz renklerle değil, hazır bir fantastik arayüz paketiyle yap: kart çerçeveleri, düğmeler, paneller, düşman bilgi kutusu, oda adı, menüler, kart seçme ekranı. Türkçe harfleri tam bir font.
+2. ~~**Arayüz temaya uysun, hazır asset ile.** 7. maddeyi düz renklerle değil, hazır bir fantastik arayüz paketiyle yap: kart çerçeveleri, düğmeler, paneller, düşman bilgi kutusu, oda adı, menüler, kart seçme ekranı. Türkçe harfleri tam bir font.~~ **Yapıldı.** Kenney Fantasy UI Borders (CC0): paneller, düğmeler, kartlar ve kart seçme ekranı koyu taş zemin ve eski metal çerçeveyle, menü başlıklarının iki yanında süs çizgisi. Başlıklar Cinzel, yazılar Alegreya Sans (ikisi de Türkçe harfleri tam, OFL). Parçalar `Art/UI/Resources/UI` içinde. `hud.Font` artık Alegreya Sans döndürüyor, `Fx` ve `TurnTrack` yazıları da bu fonta geçti.
 
 **Mehmet**
 1. **Animasyonlar hatalı.** Yürüme, vuruş, hasar alma ve ölüm sırasında bozuk görünenleri oynayarak listele ve düzelt.
@@ -70,6 +70,7 @@ Dosyalar: `HudView.cs`, `HudHand.cs`, `HudMenus.cs`, `GameSettings.cs`, `Prefabs
 - Boş `SetAbilities` ve `AbilityClicked` main'de (3. madde).
 - Kendi dosyalarımdaki gereksiz yorumları sildim.
 - Can ve mana küreleri main'de; sol üstte artık yalnızca XP var.
+- Arayüz Kenney çerçeveleri ve yeni fontlarla giydirildi (Cumartesi 2. madde).
 
 ## Mehmet: odalar, karakterler, teslim
 

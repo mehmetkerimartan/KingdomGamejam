@@ -78,19 +78,20 @@ namespace Shadowbound
                 card.Clicked = index => AbilityClicked?.Invoke(index);
                 card.Group = rect.gameObject.AddComponent<CanvasGroup>();
 
-                card.Rim = Panel9(rect, CardRim, 0);
-                card.Rim.raycastTarget = true;
-                Panel9(rect, CardBack, 5);
-                Image window = Panel9(Anchored("Resim", rect, new Vector2(.5f, 1), new Vector2(0, -12), new Vector2(176, 86)), CardArt, 0);
-                card.Art = Shape(window.transform, figure, Color.white, new Vector2(.5f, 0), new Vector2(0, -8), new Vector2(150, 150));
+                Image back = Framed(rect, "card", CardBack, CardRim, .7f);
+                back.raycastTarget = true;
+                card.Rim = rect.childCount > 0 ? rect.GetChild(0).GetComponent<Image>() : back;
+                Image window = Panel9(Anchored("Resim", rect, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(164, 78)), CardArt, 0);
+                card.Art = Shape(window.transform, figure, Color.white, new Vector2(.5f, 0), new Vector2(0, -8), new Vector2(140, 140));
                 card.Art.preserveAspect = true;
                 window.gameObject.AddComponent<RectMask2D>();
+                card.Rim.transform.SetAsLastSibling();
 
-                card.Title = Heading(rect, "", 24, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -102), new Vector2(190, 32));
+                card.Title = Heading(rect, "", 24, TextAnchor.MiddleCenter, new Vector2(.5f, 1), new Vector2(0, -108), new Vector2(180, 32));
                 card.Title.color = ViewUtil.Gold;
-                card.Description = Label(rect, "", 17, TextAnchor.UpperCenter, new Vector2(.5f, 1), new Vector2(0, -136), new Vector2(178, 84));
+                card.Description = Label(rect, "", 17, TextAnchor.UpperCenter, new Vector2(.5f, 1), new Vector2(0, -142), new Vector2(170, 84));
                 card.Description.horizontalOverflow = HorizontalWrapMode.Wrap;
-                Label(rect, $"[{i + 1}]", 16, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-14, -14), new Vector2(40, 20)).color = new Color(.7f, .64f, .8f);
+                Label(rect, $"[{i + 1}]", 16, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(-24, -22), new Vector2(40, 20)).color = new Color(.7f, .64f, .8f);
 
                 Shape(rect, ViewUtil.Disc, CardRim, TopLeft, new Vector2(-14, 14), new Vector2(58, 58));
                 Shape(rect, ViewUtil.Disc, ManaCore, TopLeft, new Vector2(-9, 9), new Vector2(48, 48));

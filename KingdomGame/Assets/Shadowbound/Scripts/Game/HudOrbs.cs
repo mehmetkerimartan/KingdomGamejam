@@ -35,7 +35,7 @@ namespace Shadowbound
             RectTransform rect = Anchored(name, parent, anchor, pos, Vector2.one * (OrbSize + 24));
             var orb = rect.gameObject.AddComponent<HudOrb>();
 
-            Shape(rect, ViewUtil.Disc, new Color(.46f, .36f, .22f), Center, Vector2.zero, Vector2.one * (OrbSize + 24));
+            Shape(rect, ViewUtil.Disc, Metal, Center, Vector2.zero, Vector2.one * (OrbSize + 24));
             Shape(rect, ViewUtil.Disc, new Color(.03f, .02f, .04f), Center, Vector2.zero, Vector2.one * (OrbSize + 8));
             Shape(rect, OrbBall, empty, Center, Vector2.zero, Vector2.one * OrbSize);
             orb.Trail = Liquid(rect, new Color(1f, .9f, .75f, .8f));

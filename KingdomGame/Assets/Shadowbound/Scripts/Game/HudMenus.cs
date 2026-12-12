@@ -32,7 +32,7 @@ namespace Shadowbound
         {
             CloseMenus();
             RectTransform page = PushPage("Ana menü", TitleShade);
-            Heading(page, "Shadowbound", 120, TextAnchor.MiddleCenter, Center, new Vector2(0, 300), new Vector2(1600, 160)).color = ViewUtil.Violet;
+            PageTitle(page, "Shadowbound", 120, 300).color = ViewUtil.Violet;
             Label(page, "Bir şövalye. Bir gölge. Aralarında tek bir bağ.", 34, TextAnchor.MiddleCenter, Center, new Vector2(0, 195), new Vector2(1400, 60)).color = Muted;
 
             var items = new List<(string, Action)>
@@ -51,7 +51,7 @@ namespace Shadowbound
         {
             CloseMenus();
             RectTransform page = PushPage("Duraklatıldı", PageShade);
-            Heading(page, "Duraklatıldı", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 280), new Vector2(1200, 120));
+            PageTitle(page, "Duraklatıldı", 80, 280);
 
             var items = new List<(string, Action)>
             {
@@ -67,7 +67,7 @@ namespace Shadowbound
         public void ShowSettings()
         {
             RectTransform page = PushPage("Ayarlar", PageShade);
-            Heading(page, "Ayarlar", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 400), new Vector2(1200, 120));
+            PageTitle(page, "Ayarlar", 80, 400);
 
             float y = 250;
             const float Step = 92;
@@ -131,7 +131,7 @@ namespace Shadowbound
         public void ShowHelp()
         {
             RectTransform page = PushPage("Nasıl oynanır", PageShade);
-            Heading(page, "Nasıl oynanır", 80, TextAnchor.MiddleCenter, Center, new Vector2(0, 400), new Vector2(1200, 120));
+            PageTitle(page, "Nasıl oynanır", 80, 400);
 
             HelpColumn(page, -420, "Bağ",
                 "Sen bir şövalyenin gölgesisin. Şövalye kendi başına yürür ve savaşır.\n\n" +
@@ -159,7 +159,7 @@ namespace Shadowbound
         public void ShowConfirm(string question, string detail, string yes, Action onYes)
         {
             RectTransform page = PushPage("Onay", PageShade);
-            Heading(page, question, 60, TextAnchor.MiddleCenter, Center, new Vector2(0, 140), new Vector2(1500, 100));
+            PageTitle(page, question, 60, 140);
             if (detail.Length > 0) Label(page, detail, 32, TextAnchor.MiddleCenter, Center, new Vector2(0, 50), new Vector2(1300, 60)).color = Muted;
             MakeButton(page, yes, Center, new Vector2(-220, -110), new Vector2(380, 84), onYes);
             MakeButton(page, "Vazgeç  [Esc]", Center, new Vector2(220, -110), new Vector2(380, 84), () => Back());
@@ -249,7 +249,7 @@ namespace Shadowbound
             RectTransform rect = Anchored("Kaydırıcı", parent, Center, pos, size);
 
             RectTransform back = Rect("Zemin", rect, new Vector2(0, .3f), new Vector2(1, .7f), Vector2.zero, Vector2.zero);
-            back.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .6f);
+            Framed(back, "button", new Color(.04f, .03f, .06f), MetalDim, .35f);
 
             RectTransform fillArea = Rect("Dolgu alanı", rect, new Vector2(0, .3f), new Vector2(1, .7f), Vector2.zero, Vector2.zero);
             RectTransform fill = Rect("Dolgu", fillArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -258,7 +258,8 @@ namespace Shadowbound
             RectTransform handleArea = Rect("Tutamak alanı", rect, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-size.y, 0));
             RectTransform handle = Rect("Tutamak", handleArea, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(size.y, 0));
             var knob = handle.gameObject.AddComponent<Image>();
-            knob.color = Ink;
+            knob.sprite = ViewUtil.Disc;
+            knob.color = Metal;
 
             var slider = rect.gameObject.AddComponent<Slider>();
             slider.fillRect = fill;

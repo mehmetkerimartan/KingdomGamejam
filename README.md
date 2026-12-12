@@ -60,7 +60,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 | Repo kurulumu | Claude Code | `.gitignore`, `.gitattributes`, README iskeleti |
 | Tasarım | Claude Code | Takımın fikrinden yola çıkan mekanik önerileri, denge değerleri, GDD yazımı |
 | Kod | Claude Code | Oyun kuralları, sahne kurulumu, arayüz kodu, testler |
-| Menüler ve ayarlar | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; Duygu'nun isteği ve yönlendirmesiyle |
+| Menüler, ayarlar ve arayüz | Claude Code | Ana menü, duraklatma, ayarlar ve nasıl oynanır ekranlarının kodu ile ayar kaydı; can ve mana kürelerinin kodu; Kenney çerçevelerinin ve fontların seçilip arayüze yerleştirilmesi. Duygu'nun isteği ve yönlendirmesiyle |
 | Oda yerleşimi ve ışık | Claude Code | Hazır paketlerin parçaları takımın verdiği referansa göre yerleştirildi, oda haritaları çizildi; odaların çevresindeki mağara ve avlu zemini, odalardaki alçak taş duvarlar, korkuluklar ve çevredeki kamp, mangal, fener köşeleri de aynı paketlerin parçalarıyla kuruldu; odanın dışını karartan perde ve kenar kararması kodla yapıldı |
 | Kare işaretleri, gölgeler ve karakter hareketleri | Claude Code | Kare çerçeveleri, tehlike çizgileri, oyuncunun yerdeki esnek gölgesi, düşmanların yer gölgeleri ve karakterlerin ince beyaz konturu (shader) kodla çizilen basit şekiller. Şövalye, kılıç, goblinler, taş, ogre ve sopası takımın çizimi; kılıcın ve sopanın elde tutulup savrulması, taşın fırlatılması, gölgenin tur sonunda pasifçe geri sürünmesi ve karakterlerin nefes alması kodla yapıldı |
 | Geçici görsel | Claude Code | Prototipteki karakterler kodla üretildi; takımın çizimleriyle değiştiriliyor |
@@ -81,6 +81,7 @@ Kural kitapçığı gereği yapay zekâ kullanımı burada güncel tutulur.
 
 | Kaynak | Yazar / Link | Lisans |
 |--------|--------------|--------|
+| Fantasy UI Borders (panel, düğme ve kart çerçeveleri, başlık süsü) | Kenney, https://kenney.nl/assets/fantasy-ui-borders | CC0 (`Art/UI/Licenses`) |
 | Cinzel (başlık fontu) | Natanael Gama, https://github.com/NDISCOVER/Cinzel | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
 | Alegreya Sans (yazı fontu) | Huerta Tipográfica, https://github.com/huertatipografica/Alegreya-Sans | SIL Open Font License 1.1 (`Art/UI/Licenses`) |
 
